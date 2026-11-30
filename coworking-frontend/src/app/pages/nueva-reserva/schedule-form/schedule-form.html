@@ -1,12 +1,47 @@
+<!--
+  Formulario de fecha y horario.
+
+  Es el paso 1 de la reserva: elegir cuándo. Escribe directamente en el
+  store compartido (ReservaBorradorStore) y no emite ningún evento: las
+  otras piezas de la pantalla (room-picker, booking-summary) leen los mismos
+  signals y se actualizan solas.
+
+  Tres campos:
+    - Fecha:  <input type="date"> con min=hoy para impedir fechas pasadas.
+    - Desde:  desplegable con TODAS las franjas del catálogo.
+    - Hasta:  desplegable con SOLO las franjas >= la de inicio.
+
+  El bloque final alterna entre un aviso rojo (si la fecha es del pasado)
+  y la nota del horario de apertura (en caso contrario).
+-->
 <section class="panel">
   <h2>1. ¿Cuándo nos vemos?</h2>
 
   <div class="campos">
+    <!--
+      Fecha.
+        - [min]="store.hoy": el navegador desactiva en el calendario los días
+          anteriores a hoy. Es una ayuda visual, no una garantía: por eso el
+          store también valida con fechaValida() y la plantilla muestra el
+          aviso rojo de abajo.
+        - [value] + (input): enlace manual entre el control y el signal.
+          No se usa ngModel ni [ngModel] para no añadir FormsModule; con
+          (input) capturamos cada cambio y lo volcamos al store.
+    -->
     <label class="campo campo--fecha">
       <span>Fecha</span>
       <input type="date" [min]="store.hoy" [value]="store.fecha()" (input)="cambiarFecha($event)" />
     </label>
 
+    <!--
+      Hora de inicio.
+        - Recorre store.franjas(): el catálogo completo (08:00–20:00).
+        - [selected] marca la opción actual: el signal franjaInicioId del
+          store actúa como fuente de verdad.
+        - El (change) va en el <select>, no en cada <option>: se dispara una
+          sola vez al cambiar la selección y pasa el evento al método
+          cambiarInicio, que lee el value y actualiza el store.
+    -->
     <label class="campo">
       <span>Desde</span>
       <select (change)="cambiarInicio($event)">
@@ -16,6 +51,15 @@
       </select>
     </label>
 
+    <!--
+      Hora de fin.
+        - Recorre store.franjasFin(), NO store.franjas(): son solo las
+          franjas iguales o posteriores a la de inicio. Así es imposible
+          elegir un fin anterior al inicio desde la propia interfaz.
+        - Se muestra f.horaFin (la hora de término de la franja), no
+          f.horaInicio: "Hasta las 11:00" es más intuitivo que
+          "Hasta la franja que empieza a las 10:00".
+    -->
     <label class="campo">
       <span>Hasta</span>
       <select (change)="cambiarFin($event)">
@@ -26,6 +70,14 @@
     </label>
   </div>
 
+  <!--
+    Mensaje contextual bajo el formulario.
+      - Si la fecha no es válida (anterior a hoy) → aviso rojo pidiendo una
+        fecha correcta.
+      - Si es válida → nota informativa con el horario de apertura.
+
+    Se usa @else para que nunca aparezcan los dos a la vez: o aviso o nota.
+  -->
   @if (!store.fechaValida()) {
     <p class="aviso">Elige una fecha de hoy en adelante.</p>
   } @else {

@@ -1,13 +1,46 @@
+<!--
+  Lista de tarjetas de reservas.
+
+  La comparten "Mis reservas" (solo lectura) y "Cancelar reserva" (con
+  botones). Los datos de cada tarjeta ya vienen formateados desde el
+  computed items() del componente: nombre de sala, fecha larga en español,
+  horario "10:00 – 12:00" y duración.
+
+  El componente NO modifica datos: solo avisa al padre con el output
+  (cancelar) cuando el usuario confirma. Es el padre quien llama al
+  servicio y actualiza la lista.
+
+  Hay dos bloques de acciones independientes, controlados por dos inputs:
+    - cancelable: muestra el flujo de cancelación en dos pasos.
+    - editable:   muestra un enlace "Editar" a /editar-reserva/:id.
+  Se pueden activar por separado o a la vez; por eso no están fusionados
+  en un único @if.
+-->
 <ul class="lista">
   @for (item of items(); track item.id) {
     <li class="tarjeta">
+      <!-- Nombre de la sala, en grande a la izquierda de la tarjeta. -->
       <div class="tarjeta__sala">{{ item.sala }}</div>
 
+      <!-- Fecha y horario + duración, ya formateados por items(). -->
       <div class="tarjeta__datos">
         <p class="fecha">{{ item.fecha }}</p>
         <p class="detalle">{{ item.horario }} · {{ item.duracion }}</p>
       </div>
 
+      <!--
+        Acciones de cancelación (solo si el padre pasa [cancelable]="true").
+
+        Confirmación en dos pasos para evitar cancelaciones accidentales:
+          - Estado inicial: un botón "Cancelar" que solo pide confirmación
+            (no emite nada todavía).
+          - Estado de confirmación: la pregunta "¿Cancelar esta reserva?"
+            con "Sí, cancelar" (emite el id al padre) y "No" (vuelve atrás).
+
+        La tarjeta que está en estado de confirmación se identifica con
+        confirmandoId(): así solo una tarjeta puede preguntar a la vez,
+        aunque la lista tenga muchas reservas.
+      -->
       @if (cancelable()) {
         <div class="tarjeta__acciones">
           @if (confirmandoId() === item.id) {
@@ -21,6 +54,19 @@
               Cancelar
             </button>
           }
+        </div>
+      }
+
+      <!--
+        Acción de edición (solo si el padre pasa [editable]="true").
+
+        Es un enlace con RouterLink, no un botón: no necesita emitir ningún
+        evento, navega directamente a /editar-reserva/:id y la página de
+        edición se encarga de cargar el borrador con el store.
+      -->
+      @if (editable()) {
+        <div class="tarjeta__acciones">
+          <a class="btn btn--editar" [routerLink]="['/editar-reserva', item.id]">Editar</a>
         </div>
       }
     </li>

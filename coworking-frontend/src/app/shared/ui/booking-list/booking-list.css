@@ -114,3 +114,15 @@
 .tarjeta:nth-child(2) { animation-delay: 0.28s; }
 .tarjeta:nth-child(3) { animation-delay: 0.36s; }
 .tarjeta:nth-child(n + 4) { animation-delay: 0.44s; }
+
+.btn--editar {
+  display: inline-block;
+  color: var(--verde-panel);
+  text-decoration: none;
+  background: transparent;
+  border: 1px solid var(--verde-panel);
+}
+
+.btn--editar:hover {
+  background: var(--menta-suave);
+}

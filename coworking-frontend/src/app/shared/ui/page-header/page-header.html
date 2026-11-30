@@ -1,8 +1,27 @@
+<!--
+  Cabecera reutilizable de página.
+
+  Se usa en las tres pantallas (nueva reserva, mis reservas, cancelar
+  reserva) para que todas compartan la misma jerarquía visual:
+    - etiqueta pequeña en mayúsculas (opcional)
+    - título principal <h1> (obligatorio)
+    - subtítulo descriptivo (opcional)
+
+  Los dos @if no son decorativos: el CSS aplica a los tres textos una
+  animación de entrada escalonada (subir, con retardos de 0 s, 0,08 s y
+  0,16 s). Si etiqueta o subtítulo no existen, no se dibuja el <p>
+  correspondiente y el resto de la cabecera no deja un hueco vacío.
+-->
 <header class="cabecera">
+  <!-- Etiqueta: texto pequeño en mayúsculas sobre el título. Opcional. -->
   @if (etiqueta()) {
     <p class="cabecera__etiqueta">{{ etiqueta() }}</p>
   }
+
+  <!-- Título principal de la página. Obligatorio. -->
   <h1>{{ titulo() }}</h1>
+
+  <!-- Subtítulo: línea descriptiva bajo el título. Opcional. -->
   @if (subtitulo()) {
     <p class="cabecera__sub">{{ subtitulo() }}</p>
   }

@@ -1,14 +1,45 @@
+<!--
+  Menú lateral de la aplicación.
+
+  Contiene tres partes:
+    1. Logotipo "nido · COWORKING".
+    2. Etiqueta "TU ESPACIO DE TRABAJO".
+    3. Navegación principal: un botón grande por cada enlace de la clase
+       Sidebar, dibujados con @for.
+
+  Todos los botones comparten estructura y estilos; solo cambian el icono
+  (elegido con @switch) y el texto. RouterLink navega sin recargar la página
+  y RouterLinkActive marca el botón de la ruta actual con la clase "activo".
+-->
 <aside class="sidebar">
+  <!-- Logotipo: el nombre en grande y el descriptor pequeño debajo. -->
   <div class="logo">
     <span class="logo__nombre">nido</span>
     <span class="logo__sub">COWORKING</span>
   </div>
 
+  <!-- Rótulo decorativo del menú. -->
   <p class="etiqueta">TU ESPACIO DE TRABAJO</p>
 
+  <!--
+    aria-label identifica esta navegación para lectores de pantalla (hay
+    otras zonas navegables en la página, como la topbar).
+    El @for recorre la lista de enlaces de Sidebar; track enlace.ruta evita
+    que Angular vuelva a crear los botones cuando la lista se revalide.
+  -->
   <nav aria-label="Navegación principal">
     @for (enlace of enlaces; track enlace.ruta) {
       <a [routerLink]="enlace.ruta" routerLinkActive="activo" class="enlace">
+        <!--
+          Icono SVG en línea (estilo Lucide). Es el mismo "hueco" para los
+          tres botones; lo que cambia es lo que se dibuja dentro según
+          enlace.icono.
+
+          - stroke="currentColor": el trazo toma el color del texto, así que
+            hereda solo los cambios de color del hover y del enlace activo.
+          - aria-hidden="true": el texto del botón ya describe la acción, así
+            que el icono no debe anunciarse por duplicado.
+        -->
         <svg
           class="enlace__icono"
           viewBox="0 0 24 24"
@@ -20,6 +51,7 @@
           aria-hidden="true"
         >
           @switch (enlace.icono) {
+            <!-- Calendario con visto: "Mis reservas". -->
             @case ('calendario') {
               <path d="M8 2v4" />
               <path d="M16 2v4" />
@@ -27,11 +59,15 @@
               <path d="M3 10h18" />
               <path d="m9 16 2 2 4-4" />
             }
+
+            <!-- Círculo con signo más: "Nueva reserva". -->
             @case ('mas') {
               <circle cx="12" cy="12" r="10" />
               <path d="M8 12h8" />
               <path d="M12 8v8" />
             }
+
+            <!-- Calendario con equis: "Cancelar reserva". -->
             @case ('cancelar') {
               <path d="M8 2v4" />
               <path d="M16 2v4" />
@@ -42,6 +78,8 @@
             }
           }
         </svg>
+
+        <!-- Texto visible del botón. -->
         <span class="enlace__texto">{{ enlace.texto }}</span>
       </a>
     }

@@ -1,13 +1,60 @@
+<!--
+  Pantalla "Cancelar reserva".
+
+  Muestra todas las reservas con el flujo de cancelación en dos pasos de
+  booking-list:
+    - [reservas]="reservas()"   → la lista que pinta.
+    - [cancelable]="true"       → cada tarjeta muestra el botón "Cancelar"
+                                  con confirmación ("¿Cancelar esta
+                                  reserva? [Sí, cancelar] [No]").
+    - (cancelar)="cancelar($event)" → el id que emite booking-list cuando
+                                  el usuario confirma la cancelación.
+                                  Aquí se llama al servicio y se marca el
+                                  estado local "cancelada".
+
+  Deliberadamente NO se pasa [editable]: la edición vive en "Mis reservas".
+  Cada pantalla tiene una única acción principal, igual que al revés.
+
+  El listado sale de reservas(), un signal del componente que envuelve
+  ReservasService.reservas. Al cancelar, ese signal cambia y la lista se
+  refresca sola (la sala vuelve a quedar libre).
+-->
 <app-page-header
   etiqueta="TU ESPACIO DE TRABAJO"
   titulo="Cancelar reserva"
   subtitulo="Elige la reserva que quieres anular. La sala quedará libre de nuevo."
 />
 
+<!--
+  Mensaje de éxito.
+
+  Se pinta ARRIBA y FUERA del bloque de la lista a propósito:
+    - Si el usuario cancela la última reserva, la lista pasa al estado
+      vacío. Si el mensaje viviera dentro del bloque "hay reservas", se
+      perdería justo cuando más falta hace confirmar que la operación
+      funcionó.
+    - Al vivir aquí, sobrevive a cualquier cambio de la lista y desaparece
+      solo cuando el componente se destruye (al cambiar de pantalla).
+
+  cancelada() es un signal local del componente; se pone a true cuando
+  ReservasService.cancelar() se ha ejecutado correctamente desde el método
+  cancelar(id) del componente.
+-->
 @if (cancelada()) {
   <p class="exito">Reserva cancelada correctamente.</p>
 }
 
+<!--
+  Dos estados posibles:
+    - Con reservas: booking-list en modo cancelable.
+    - Sin reservas: mensaje + enlace a "Nueva reserva".
+
+  Se comprueba length > 0 (no solo que exista el array) para no pintar una
+  lista vacía con la cabecera de "Elige la reserva..." y nada debajo.
+
+  El estado vacío incluye enlace a /nueva-reserva para que el usuario tenga
+  una acción siguiente: un mensaje sin salida lo dejaría bloqueado.
+-->
 @if (reservas().length > 0) {
   <app-booking-list [reservas]="reservas()" [cancelable]="true" (cancelar)="cancelar($event)" />
 } @else {

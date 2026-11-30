@@ -1,6 +1,26 @@
+<!--
+  Selector de sala (paso 2 de la reserva).
+
+  Muestra cuántas salas están libres para la fecha y el horario actuales y
+  dibuja una tarjeta seleccionable por cada una. Al pulsar una tarjeta se
+  guarda su id en el store; booking-summary lo leerá para construir el
+  resumen y habilitar el botón de confirmar.
+
+  Todo el estado sale del store compartido: no hay inputs ni outputs. Si el
+  usuario cambia la fecha o el horario en schedule-form, salasDisponibles()
+  se recalcula y esta lista se redibuja sola.
+-->
 <section>
   <h2>2. Elige tu sala</h2>
 
+  <!--
+    Contador de salas disponibles.
+
+    Si la fecha es válida, muestra "N salas disponibles para tu horario"
+    (con singular/plural resuelto por el ternario).
+    Si no lo es, en lugar de mostrar "0 salas" (que sería confuso), pide
+    al usuario que elija una fecha válida: así el mensaje explica qué pasa.
+  -->
   @if (store.fechaValida()) {
     <p class="sub">
       {{ store.salasDisponibles().length }}
@@ -12,6 +32,22 @@
   }
 
   <div class="lista">
+    <!--
+      Una tarjeta por sala disponible. Es un <button> (no un <div> ni un
+      <a>) porque su acción es "seleccionar", no navegar: así es accesible
+      por teclado (Enter/Espacio) y se comporta como un control nativo.
+
+      - [class.sala--activa]: pinta la tarjeta seleccionada con el estilo
+        verde menta definido en el CSS.
+      - [attr.aria-pressed]: expone el estado de selección a lectores de
+        pantalla. Se usa la variante attr. porque aria-pressed es un
+        ATRIBUTO ARIA, no una propiedad del DOM: [aria-pressed] fallaría
+        en tiempo de compilación o simplemente no se aplicaría.
+      - (click): escribe directamente en el signal del store. No hay método
+        intermedio porque no hay regla que aplicar (a diferencia de
+        setInicio, que corrige el fin si queda antes). Es el mismo patrón
+        que cambiarFecha en schedule-form.
+    -->
     @for (sala of store.salasDisponibles(); track sala.id) {
       <button
         type="button"
@@ -24,6 +60,11 @@
         <span class="sala__nombre">{{ sala.nombre }}</span>
       </button>
     } @empty {
+      <!--
+        Lista vacía. Solo mostramos "No hay salas libres" si la fecha es
+        válida: si no lo es, arriba ya hay un mensaje pidiendo una fecha
+        correcta y este segundo aviso sería redundante.
+      -->
       @if (store.fechaValida()) {
         <p class="vacio">No hay salas libres en ese horario. Prueba con otra hora u otro día.</p>
       }

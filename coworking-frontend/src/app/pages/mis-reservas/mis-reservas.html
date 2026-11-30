@@ -1,11 +1,42 @@
+<!--
+  Pantalla "Mis reservas".
+
+  Muestra todas las reservas existentes en modo lectura + edición:
+    - [reservas]="reservas()"  → la lista que pinta booking-list.
+    - [editable]="true"        → cada tarjeta muestra el botón "Editar",
+                                 que navega a /editar-reserva/:id.
+
+  Deliberadamente NO se pasa [cancelable]="true": la cancelación vive en su
+  propia pantalla ("Cancelar reserva"), que reutiliza el mismo booking-list
+  con el flujo de confirmación en dos pasos. Así cada pantalla tiene una
+  única acción principal y no se mezclan "editar" y "cancelar" en la misma
+  tarjeta, que confundiría al usuario y sobrecargaría la interfaz.
+
+  El listado se lee de reservas(), un signal del componente que a su vez
+  envuelve ReservasService.reservas (de solo lectura). Cuando se crea,
+  actualiza o cancela una reserva en cualquier otra pantalla, este signal
+  cambia y esta lista se refresca sola, sin recargar la página.
+-->
 <app-page-header
   etiqueta="TU ESPACIO DE TRABAJO"
   titulo="Mis reservas"
   subtitulo="Todas las reservas de salas hechas hasta ahora."
 />
 
+<!--
+  Dos estados posibles:
+    - Con reservas: booking-list, en modo editable (sin cancelable).
+    - Sin reservas: mensaje + enlace a "Nueva reserva".
+
+  El @if comprueba length > 0 (no solo que exista el array) para no pintar
+  una lista vacía con la cabecera de "Todas las reservas..." y nada debajo.
+
+  El estado vacío no es solo un texto: incluye un enlace a /nueva-reserva
+  para que el usuario pueda actuar directamente. Un mensaje sin salida
+  ("Todavía no hay ninguna reserva") dejaría al usuario sin saber qué hacer.
+-->
 @if (reservas().length > 0) {
-  <app-booking-list [reservas]="reservas()" />
+  <app-booking-list [reservas]="reservas()" [editable]="true" />
 } @else {
   <div class="vacio">
     <p>Todavía no hay ninguna reserva.</p>

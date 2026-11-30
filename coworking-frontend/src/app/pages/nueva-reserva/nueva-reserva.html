@@ -1,9 +1,44 @@
+<!--
+  Pantalla de nueva reserva / edición.
+
+  La plantilla solo compone: una cabecera y una rejilla de dos columnas.
+  Toda la lógica vive en el store compartido y en las tres piezas hijas,
+  que leen y escriben en ese mismo store. Por eso aquí no hay ni un input
+  ni un output: no hay que pasar datos entre ellas, ya se coordinan solas.
+
+  Distribución de la rejilla (definida en nueva-reserva.css):
+    - izquierda (1fr):  schedule-form (fecha y horario) + room-picker (salas).
+    - derecha (360px):  booking-summary (resumen y botón de confirmar).
+-->
+
+<!--
+  Cabecera dinámica: cambia según el modo del store.
+
+  - Si editandoId() tiene valor → estamos editando una reserva existente.
+  - Si es null                → estamos creando una reserva nueva.
+
+  Se usan las mismas expresiones en titulo y subtitulo para que el texto
+  acompañe al modo; así la misma pantalla sirve a /nueva-reserva y a
+  /editar-reserva/:id sin duplicar componentes.
+-->
 <app-page-header
   etiqueta="ESPACIO PARA LO QUE VIENE"
-  titulo="Nueva reserva"
-  subtitulo="Elige cuándo, encuentra tu sala y reúne a tu equipo."
+  [titulo]="store.editandoId() ? 'Editar reserva' : 'Nueva reserva'"
+  [subtitulo]="
+    store.editandoId()
+      ? 'Cambia el día, la hora o la sala y guarda los cambios.'
+      : 'Elige cuándo, encuentra tu sala y reúne a tu equipo.'
+  "
 />
 
+<!--
+  Rejilla principal.
+
+  El <div> de la izquierda agrupa el formulario y el selector de salas,
+  que se leen de arriba abajo como un flujo (primero cuándo, luego dónde).
+  El resumen va aparte, a la derecha, porque es la pieza que "cierra" la
+  reserva y debe quedar siempre visible mientras se rellenan los datos.
+-->
 <div class="rejilla">
   <div>
     <app-schedule-form />

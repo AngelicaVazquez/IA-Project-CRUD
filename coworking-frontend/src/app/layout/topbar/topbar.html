@@ -1,9 +1,39 @@
+<!--
+  Barra superior fija.
+
+  Tiene dos zonas:
+    1. Miga de pan: "Workspace / <título de la página actual>".
+    2. Fecha de hoy en formato largo español.
+
+  El título viene del signal titulo() de Topbar.ts, que se actualiza al
+  navegar; la fecha es un string calculado una sola vez al crear el
+  componente.
+-->
 <header class="topbar">
+  <!--
+    Miga de pan. El prefijo "Workspace /" es fijo; lo que cambia es el título.
+
+    Ojo con el @for: no es un bucle normal, es un truco para forzar a Angular
+    a destruir y recrear el <strong> cada vez que cambia el título. Así la
+    animación de entrada (definida en el CSS) se repite en cada navegación.
+    Si se cambiara por una interpolación normal ({{ titulo() }}), Angular
+    reutilizaría el nodo y la animación solo se vería la primera vez.
+
+    - [titulo()] es un array de un solo elemento: el título actual.
+    - track t hace que Angular compare por valor; al cambiar el título,
+      considera que es otro elemento, lo recrea y relanza la animación.
+  -->
   <p class="migas">
     <span class="migas__raiz">Workspace /</span>
     @for (t of [titulo()]; track t) {
       <strong class="migas__titulo">{{ t }}</strong>
     }
   </p>
+
+  <!--
+    Fecha de hoy. La mayúscula inicial ("Viernes, 27 de...") se aplica
+    desde el CSS con .fecha::first-letter, no aquí, para no alterar el
+    string original ni depender del idioma.
+  -->
   <p class="fecha">{{ hoy }}</p>
 </header>

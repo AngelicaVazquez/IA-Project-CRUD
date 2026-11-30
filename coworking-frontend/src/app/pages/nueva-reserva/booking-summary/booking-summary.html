@@ -1,9 +1,45 @@
+<!--
+  Resumen de la reserva (columna derecha).
+
+  Es la pieza que "cierra" la pantalla: muestra en un vistazo lo elegido en
+  schedule-form y room-picker, y contiene el botón que confirma (o guarda
+  cambios, en modo edición).
+
+  Como las otras dos piezas, lee del store compartido. No recibe inputs ni
+  emite outputs: la única acción (confirmar) la resuelve llamando a
+  store.confirmar(), que ya sabe si hay que crear o actualizar.
+
+  Estados que puede mostrar:
+    - Sin sala elegida → botón deshabilitado ("Sin elegir" arriba).
+    - Sala elegida      → botón activo.
+    - Tras confirmar    → mensaje de éxito con enlace a "Mis reservas".
+-->
 <aside class="resumen">
   <h2>Tu reserva, de un vistazo</h2>
 
+  <!--
+    Sala seleccionada.
+
+    store.salaSeleccionada() devuelve la sala SOLO si sigue libre con la
+    fecha y el horario actuales; si el usuario cambia algo y deja de estar
+    libre, vuelve a null. Por eso se usa ?.nombre con ?? 'Sin elegir': el
+    resumen refleja fielmente ese estado en vez de mostrar una sala que ya
+    no se podría confirmar.
+  -->
   <p class="etiqueta">SALA SELECCIONADA</p>
   <p class="sala">{{ store.salaSeleccionada()?.nombre ?? 'Sin elegir' }}</p>
 
+  <!--
+    Datos de la reserva en una lista de definiciones (<dl>): es la
+    estructura semántica correcta para pares "etiqueta → valor", mejor que
+    una lista de <p> o una tabla.
+
+    - fechaTexto() y horario() son computed del componente que formatean los
+      datos del store en textos legibles (fecha larga en español y
+      "10:00 – 12:00").
+    - La duración se lee directa del store (duracion() es un número); el
+      singular/plural se resuelve aquí con un ternario.
+  -->
   <dl>
     <dt>Fecha</dt>
     <dd>{{ fechaTexto() }}</dd>
@@ -13,13 +49,37 @@
     <dd>{{ store.duracion() }} {{ store.duracion() === 1 ? 'hora' : 'horas' }}</dd>
   </dl>
 
+  <!--
+    Botón de confirmación.
+
+    - [disabled]="!store.puedeConfirmar()": mientras no haya una sala válida
+      seleccionada, el botón está deshabilitado. Es la única condición de
+      guardado; el resto de reglas (fecha válida, fin >= inicio, sala libre)
+      ya están incorporadas en puedeConfirmar() a través de salaSeleccionada.
+    - El texto cambia según el modo: "Guardar cambios" si hay editandoId
+      (edición), "Confirmar reserva" si no (creación). Mismo botón, mismo
+      método, dos etiquetas: no hace falta duplicar el componente.
+    - (click)="confirmar()": delega en el método del componente, que a su
+      vez llama a store.confirmar() y marca el estado local confirmada.
+      No se llama a store.confirmar() directamente porque aquí hay que
+      reaccionar al resultado (mostrar el mensaje de éxito solo si hubo
+      reserva).
+  -->
   <button type="button" class="confirmar" [disabled]="!store.puedeConfirmar()" (click)="confirmar()">
-    Confirmar reserva →
+    {{ store.editandoId() ? 'Guardar cambios →' : 'Confirmar reserva →' }}
   </button>
 
+  <!--
+    Mensaje de éxito tras confirmar.
+
+    Solo aparece si confirmada() es true (signal local del componente, puesta
+    por confirmar()). El texto se adapta al modo igual que el botón:
+    "actualizada" si veníamos de edición, "confirmada" si era nueva.
+    El enlace lleva a "Mis reservas" para que el usuario vea el resultado.
+  -->
   @if (confirmada()) {
     <p class="exito">
-      ¡Reserva confirmada!
+      {{ store.editandoId() ? '¡Reserva actualizada!' : '¡Reserva confirmada!' }}
       <a routerLink="/mis-reservas">Ver mis reservas</a>
     </p>
   }
