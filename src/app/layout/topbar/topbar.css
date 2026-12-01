@@ -1,0 +1,128 @@
+.topbar {
+  position: relative;
+  overflow: hidden;
+  padding: 1.4rem 2.5rem;
+  /* Tres capas: dos resplandores de color y un degradado base */
+  background:
+    radial-gradient(circle at 10% 130%, rgb(178 234 211 / 0.6), transparent 45%),
+    radial-gradient(circle at 90% -50%, rgb(201 221 240 / 0.95), transparent 50%),
+    linear-gradient(120deg, #d3e3e6 0%, #c4dcd9 55%, #b8d9cf 100%);
+  /* Línea de acento inferior */
+  border-bottom: 3px solid transparent;
+  border-image: linear-gradient(90deg, var(--verde-panel), var(--menta) 55%, transparent) 1;
+}
+
+/* Trama de puntos que se va desvaneciendo hacia la izquierda */
+.topbar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgb(15 61 58 / 0.09) 1px, transparent 1px);
+  background-size: 14px 14px;
+  -webkit-mask-image: linear-gradient(90deg, transparent 20%, #000 90%);
+  mask-image: linear-gradient(90deg, transparent 20%, #000 90%);
+  pointer-events: none;
+}
+
+/* Anillo decorativo en la esquina derecha */
+.topbar::after {
+  content: '';
+  position: absolute;
+  top: -5rem;
+  right: -3rem;
+  width: 12rem;
+  height: 12rem;
+  border: 2px solid rgb(31 78 73 / 0.14);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.4rem rgb(31 78 73 / 0.05);
+  pointer-events: none;
+}
+
+.topbar__contenido {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+/* Miga de pan */
+.migas {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin: 0;
+}
+
+.migas__raiz {
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+}
+
+.migas__separador {
+  color: var(--verde-panel);
+  opacity: 0.6;
+}
+
+.migas__titulo {
+  display: inline-block;
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--verde-oscuro);
+  animation: subir 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+/* Fecha en una píldora de cristal */
+.fecha {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0.55rem 1.1rem;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--verde-oscuro);
+  background: rgb(255 255 255 / 0.55);
+  border: 1px solid rgb(31 78 73 / 0.15);
+  border-radius: 999px;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 2px 8px rgb(15 61 58 / 0.08);
+  animation: aparecer 0.6s ease both;
+}
+
+.fecha__icono {
+  width: 1.2rem;
+  height: 1.2rem;
+  background-color: var(--verde-panel);
+  -webkit-mask: url('/iconos/calendario.svg') center / contain no-repeat;
+  mask: url('/iconos/calendario.svg') center / contain no-repeat;
+}
+
+.fecha__texto::first-letter {
+  text-transform: uppercase;
+}
+
+/* Pantallas estrechas o con mucho zoom */
+@media (max-width: 900px) {
+  .topbar {
+    padding: 1rem;
+  }
+
+  .topbar::after {
+    display: none;
+  }
+
+  .topbar__contenido {
+    flex-wrap: wrap;
+  }
+
+  .migas__titulo {
+    font-size: 1.2rem;
+  }
+}

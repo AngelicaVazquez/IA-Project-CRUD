@@ -1,78 +1,59 @@
-# 🚀 Proyecto: Sistema de Gestión Personalizado
+# CoworkingFrontend
 
-![Banner Proyectos](https://github.com/user-attachments/assets/94ecebe4-ceba-47ae-8f3c-af14bdfe8606)
+This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.3.0.
 
-## 📋 Planteamiento
+## Development server
 
-Eres parte de un equipo de desarrollo en una consultora tecnológica especializada en soluciones para pequeñas y medianas empresas. Tu equipo ha sido contactado por un emprendedor local que necesita digitalizar y optimizar la gestión de su negocio.
+To start a local development server, run:
 
-El cliente puede tener cualquier tipo de negocio: una escuela, una tienda en línea, un gimnasio, un restaurante, etc. El desafío es crear una solución personalizada que se adapte a las necesidades específicas del negocio elegido.
+```bash
+ng serve
+```
 
-## 🎯 Objetivo
+Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
 
-Desarrollar una API REST y una base de datos SQL que permitan al cliente gestionar eficientemente su negocio, reemplazando los métodos manuales actuales y preparando el negocio para un crecimiento futuro.
+## Code scaffolding
 
-## 🛠️ Requisitos Técnicos
+Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
 
-1. Base de datos SQL (PostgreSQL, MySQL, etc.) o NoSQL (MongoDB, Supabase, etc.)
-2. API REST (usando Flask, FastAPI, Django REST Framework, etc.)
-3. Documentación completa de la API
-4. Tests unitarios y de integración
-5. Control de versiones con Git y GitHub
-6. Gestión del proyecto con metodologías ágiles (SCRUM)
+```bash
+ng generate component component-name
+```
 
-## 📅 Plazos
+For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
 
-Dos semanas.
+```bash
+ng generate --help
+```
 
-## 📦 Entregables
+## Building
 
-1. Diagrama ER de la base de datos
-2. Repositorio en GitHub con código fuente
-3. Documentación de la API (Swagger o similar)
-4. Suite de tests completa y pasando
-5. Documento de retrospectiva del proyecto
-6. Tablero Kanban (Trello, Jira, etc.) con historias de usuario
+To build the project run:
 
-## 🏆 Niveles de Entrega
+```bash
+ng build
+```
 
-###  🟢 Nivel Esencial
+This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
 
-- Mínimo 3 tablas relacionadas en la base de datos
-- API REST con operaciones CRUD básicas
-- Tests unitarios para cada endpoint
-- Documentación en Markdown
-- Gestión de proyecto con Kanban
-- Variables de entorno para datos sensibles
-- Logging básico
-- Manejo de excepciones simple
+## Running unit tests
 
-### 🟡 Nivel Medio
+To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
 
-- Estructura de base de datos más compleja (5+ tablas)
-- Documentación interactiva (Swagger)
-- Manejo avanzado de errores con códigos HTTP apropiados
-- Exportación de datos a CSV
-- Filtrado y paginación en endpoints GET
+```bash
+ng test
+```
 
-### 🟠 Nivel Avanzado
+## Running end-to-end tests
 
-- Autenticación con JWT
-- Roles de usuario y permisos
-- Caché de respuestas para optimizar rendimiento
-- Implementación de websockets para actualizaciones en tiempo real
+For end-to-end (e2e) testing, run:
 
-### 🔴 Nivel Experto
+```bash
+ng e2e
+```
 
-- Contenedorización con Docker
-- Despliegue en la nube (AWS, Google Cloud, etc.)
-- Integración con servicios externos (pagos, notificaciones, etc.)
-- Interfaz de usuario básica (web o móvil)
+Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
 
-## 🌟 Competencias:
-- Diseñar y gestionar bases de datos
-- Diseñar de back-end de aplicaciones
-- Implementar tests de calidad
-- Gestionar equipos técnicos
-- Configura y automatiza su entorno de trabajo
+## Additional Resources
 
+For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.

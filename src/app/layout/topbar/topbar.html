@@ -1,0 +1,19 @@
+<!--
+  Barra superior: indica dónde estás (miga de pan) y la fecha de hoy.
+  El @for con track t recrea el título cuando cambia, para repetir su animación.
+-->
+<header class="topbar">
+  <div class="topbar__contenido">
+    <p class="migas">
+      <span class="migas__raiz">Workspace</span>
+      <span class="migas__separador" aria-hidden="true">›</span>
+      @for (t of [titulo()]; track t) {
+        <strong class="migas__titulo">{{ t }}</strong>
+      }
+    </p>
+
+    <p class="fecha">
+      <span class="fecha__texto">{{ hoy }}</span>
+    </p>
+  </div>
+</header>
