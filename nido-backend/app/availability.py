@@ -2,7 +2,6 @@ from datetime import date
 
 from app.model import Reserva, EstadoReserva
 
-
 def salas_libres(
     fecha: date,
     hora_inicio: int,

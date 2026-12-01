@@ -104,7 +104,7 @@ def test_modificar_reserva_inexistente():
 
 def test_precio_media_hora():
     servicio = ServicioReservas()
-    assert servicio.calcular_precio(10, 10.5) == 10.0
+    assert servicio.calcular_precio(10, 10.5) == 7.5
 
 
 def test_precio_hora():
@@ -112,21 +112,15 @@ def test_precio_hora():
     assert servicio.calcular_precio(10, 11) == 15.0
 
 
-def test_precio_dia():
+def test_precio_dos_horas():
     servicio = ServicioReservas()
-    assert servicio.calcular_precio(8, 20) == 50.0
+    assert servicio.calcular_precio(10, 12) == 30.0
 
 
 def test_precio_duracion_invalida():
     servicio = ServicioReservas()
     with pytest.raises(ValueError):
         servicio.calcular_precio(10, 10)
-
-
-def test_precio_duracion_no_soportada():
-    servicio = ServicioReservas()
-    with pytest.raises(ValueError):
-        servicio.calcular_precio(10, 12)
 
 
 def test_completar_reserva():

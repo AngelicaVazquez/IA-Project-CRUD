@@ -3,11 +3,7 @@ from app.model import Reserva, EstadoReserva
 from app.errors import HuecoOcupado, ReservaNoExiste, YaCancelada
 from app.rules import validar_reserva
 
-PRECIOS = {
-    "media_hora": 10.0,
-    "hora": 15.0,
-    "dia": 50.0,
-}
+PRECIO_POR_HORA = 15.0
 
 class ServicioReservas:
     def __init__(self):
@@ -82,16 +78,10 @@ class ServicioReservas:
 
     def calcular_precio(self, hora_inicio, hora_fin):
         duracion = hora_fin - hora_inicio
+
         if duracion <= 0:
             raise ValueError("La hora de fin debe ser posterior a la de inicio.")
-        if duracion == 0.5:
-            return PRECIOS["media_hora"]
-        elif duracion == 1:
-            return PRECIOS["hora"]
-        elif duracion == 12:  # 08:00 a 20:00
-            return PRECIOS["dia"]
-        else:
-            raise ValueError("Duración no soportada.")
+        return duracion * PRECIO_POR_HORA
 
     def completar_reserva(self, reserva_id):
         reserva = self._buscar(reserva_id)
