@@ -13,14 +13,17 @@ class ServicioReservas:
     def __init__(self):
         self._reservas = []
 
-    def crear_reserva(self, sala_id, fecha, hora_inicio, ahora, salas_validas):
+    def crear_reserva(self, sala_id, fecha, hora_inicio, hora_fin, ahora, salas_validas):
         validar_reserva(sala_id, fecha, hora_inicio, ahora, salas_validas)
 
+        if hora_fin <= hora_inicio:
+            raise ValueError("La hora de fin debe ser posterior a la de inicio.")
         for r in self._reservas:
             if (r.sala_id == sala_id
                     and r.fecha == fecha
-                    and r.hora_inicio == hora_inicio
-                    and r.estado == EstadoReserva.CONFIRMADA):
+                    and r.estado == EstadoReserva.CONFIRMADA
+                    and hora_inicio < r.hora_fin
+                    and hora_fin > r.hora_inicio):
                 raise HuecoOcupado("La sala ya está reservada en ese horario.")
 
         nueva = Reserva(
@@ -28,6 +31,7 @@ class ServicioReservas:
             sala_id=sala_id,
             fecha=fecha,
             hora_inicio=hora_inicio,
+            hora_fin=hora_fin,
         )
         self._reservas.append(nueva)
         return nueva
@@ -51,21 +55,24 @@ class ServicioReservas:
     def obtener_reserva(self, reserva_id):
         return self._buscar(reserva_id)
 
-    def modificar_reserva(self, reserva_id, nueva_sala_id, nueva_fecha, nueva_hora_inicio, ahora, salas_validas):
+    def modificar_reserva(self, reserva_id, nueva_sala_id, nueva_fecha, nueva_hora_inicio, nueva_hora_fin, ahora, salas_validas):
         reserva = self._buscar(reserva_id)
 
         if reserva.estado == EstadoReserva.CANCELADA:
             raise YaCancelada("No se puede modificar una reserva cancelada.")
+
+        if nueva_hora_fin <= nueva_hora_inicio:
+            raise ValueError("La hora de fin debe ser posterior a la de inicio.")
         
         validar_reserva(nueva_sala_id, nueva_fecha, nueva_hora_inicio, ahora, salas_validas)
 
-        # Comprobar que el nuevo hueco está libre (excluyendo la propia reserva)
         for r in self._reservas:
             if (r.id != reserva_id
                     and r.sala_id == nueva_sala_id
                     and r.fecha == nueva_fecha
-                    and r.hora_inicio == nueva_hora_inicio
-                    and r.estado == EstadoReserva.CONFIRMADA):
+                    and r.estado == EstadoReserva.CONFIRMADA
+                    and nueva_hora_inicio < r.hora_fin
+                    and nueva_hora_fin > r.hora_inicio):
                 raise HuecoOcupado("La sala ya está reservada en ese horario.")
 
         reserva.sala_id = nueva_sala_id

@@ -40,3 +40,20 @@ def reservas_de_sala(
         and reserva.fecha == fecha
         and reserva.estado == EstadoReserva.CONFIRMADA
     ]
+
+def disponibilidad_salas(reservas, fecha, ahora, salas_validas):
+    disponibles = []
+    hora_actual = ahora.hour
+
+    for sala in salas_validas:
+        ocupada = any(
+            r.sala_id == sala
+            and r.fecha == fecha
+            and r.estado == EstadoReserva.CONFIRMADA
+            and r.hora_inicio <= hora_actual < r.hora_fin
+            for r in reservas
+        )
+        if not ocupada:
+            disponibles.append(sala)
+
+    return disponibles

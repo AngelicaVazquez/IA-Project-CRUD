@@ -13,4 +13,5 @@ class Reserva:
     sala_id: int
     fecha: date
     hora_inicio: int
+    hora_fin : int
     estado: EstadoReserva = EstadoReserva.CONFIRMADA
