@@ -96,3 +96,13 @@ class ServicioReservas:
 
         reserva.estado = EstadoReserva.COMPLETADA
         return reserva
+
+    def filtrar_reservas(self, sala_id=None, fecha=None):
+        resultado = []
+        for r in self._reservas:
+            if sala_id is not None and r.sala_id != sala_id:
+                continue
+            if fecha is not None and r.fecha != fecha:
+                continue
+            resultado.append(r)
+        return resultado

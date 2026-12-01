@@ -145,3 +145,35 @@ def test_completar_reserva_dos_veces():
     servicio.completar_reserva(reserva.id)
     with pytest.raises(YaCancelada):
         servicio.completar_reserva(reserva.id)
+
+def test_filtrar_por_sala():
+    servicio = ServicioReservas()
+    servicio.crear_reserva(1, date(2026, 11, 28), 10, AHORA, SALAS)
+    servicio.crear_reserva(2, date(2026, 11, 28), 11, AHORA, SALAS)
+    resultado = servicio.filtrar_reservas(sala_id=1)
+    assert len(resultado) == 1
+    assert resultado[0].sala_id == 1
+
+
+def test_filtrar_por_fecha():
+    servicio = ServicioReservas()
+    servicio.crear_reserva(1, date(2026, 11, 28), 10, AHORA, SALAS)
+    servicio.crear_reserva(2, date(2026, 11, 29), 11, AHORA, SALAS)
+    resultado = servicio.filtrar_reservas(fecha=date(2026, 11, 28))
+    assert len(resultado) == 1
+    assert resultado[0].fecha == date(2026, 11, 28)
+
+
+def test_filtrar_por_sala_y_fecha():
+    servicio = ServicioReservas()
+    servicio.crear_reserva(1, date(2026, 11, 28), 10, AHORA, SALAS)
+    servicio.crear_reserva(1, date(2026, 11, 29), 10, AHORA, SALAS)
+    resultado = servicio.filtrar_reservas(sala_id=1, fecha=date(2026, 11, 28))
+    assert len(resultado) == 1
+    assert resultado[0].fecha == date(2026, 11, 28)
+
+
+def test_filtrar_sin_resultados():
+    servicio = ServicioReservas()
+    resultado = servicio.filtrar_reservas(sala_id=99)
+    assert resultado == []
