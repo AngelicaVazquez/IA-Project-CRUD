@@ -25,3 +25,18 @@ def salas_libres(
         for sala_id in salas_validas
         if sala_id not in salas_ocupadas
     ]
+
+
+def reservas_de_sala(
+    reservas: list[Reserva],
+    sala_id: int,
+    fecha: date,
+) -> list[Reserva]:
+
+    return [
+        reserva
+        for reserva in reservas
+        if reserva.sala_id == sala_id
+        and reserva.fecha == fecha
+        and reserva.estado == EstadoReserva.CONFIRMADA
+    ]
