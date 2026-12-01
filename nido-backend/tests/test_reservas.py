@@ -1,20 +1,125 @@
 from datetime import date, datetime
-
-from app.model import EstadoReserva
+import pytest
 from app.service import ServicioReservas
+from app.errors import HuecoOcupado, ReservaNoExiste, YaCancelada
 
-AHORA = datetime(2026, 11, 26, 12, 0)
-MANANA = date(2026, 11, 27)
+AHORA = datetime(2026, 11, 27, 10, 0)
+SALAS = [1, 2, 3, 4, 5]
 
 
-def test_reservar_sala_libre_devuelve_reserva_confirmada():
-    servicio = ServicioReservas(salas=[1, 2, 3, 4, 5])
-
-    reserva = servicio.crear_reserva(
-        sala_id=1, fecha=MANANA, hora_inicio=10, ahora=AHORA
-    )
-
+def test_crear_reserva():
+    servicio = ServicioReservas()
+    reserva = servicio.crear_reserva(1, date(2026, 11, 28), 10, AHORA, SALAS)
     assert reserva.sala_id == 1
-    assert reserva.fecha == MANANA
-    assert reserva.hora_inicio == 10
-    assert reserva.estado == EstadoReserva.CONFIRMADA
+    assert reserva.estado.name == "CONFIRMADA"
+
+
+def test_hueco_ocupado():
+    servicio = ServicioReservas()
+    servicio.crear_reserva(1, date(2026, 11, 28), 10, AHORA, SALAS)
+    with pytest.raises(HuecoOcupado):
+        servicio.crear_reserva(1, date(2026, 11, 28), 10, AHORA, SALAS)
+
+
+def test_cancelar_reserva():
+    servicio = ServicioReservas()
+    reserva = servicio.crear_reserva(1, date(2026, 11, 28), 10, AHORA, SALAS)
+    servicio.cancelar_reserva(reserva.id)
+    assert reserva.estado.name == "CANCELADA"
+
+
+def test_cancelar_dos_veces():
+    servicio = ServicioReservas()
+    reserva = servicio.crear_reserva(1, date(2026, 11, 28), 10, AHORA, SALAS)
+    servicio.cancelar_reserva(reserva.id)
+    with pytest.raises(YaCancelada):
+        servicio.cancelar_reserva(reserva.id)
+
+
+def test_reserva_no_existe():
+    servicio = ServicioReservas()
+    with pytest.raises(ReservaNoExiste):
+        servicio.cancelar_reserva("999")
+
+def test_listar_reservas_vacio():
+    servicio = ServicioReservas()
+    assert servicio.listar_reservas() == []
+
+
+def test_listar_reservas_con_datos():
+    servicio = ServicioReservas()
+    servicio.crear_reserva(1, date(2026, 11, 28), 10, AHORA, SALAS)
+    servicio.crear_reserva(2, date(2026, 11, 28), 11, AHORA, SALAS)
+    reservas = servicio.listar_reservas()
+    assert len(reservas) == 2
+    assert reservas[0].sala_id == 1
+    assert reservas[1].sala_id == 2
+
+
+def test_obtener_reserva_existente():
+    servicio = ServicioReservas()
+    creada = servicio.crear_reserva(1, date(2026, 11, 28), 10, AHORA, SALAS)
+    encontrada = servicio.obtener_reserva(creada.id)
+    assert encontrada is creada
+
+
+def test_obtener_reserva_inexistente():
+    servicio = ServicioReservas()
+    with pytest.raises(ReservaNoExiste):
+        servicio.obtener_reserva("999")
+
+def test_modificar_reserva():
+    servicio = ServicioReservas()
+    reserva = servicio.crear_reserva(1, date(2026, 11, 28), 10, AHORA, SALAS)
+    modificada = servicio.modificar_reserva(reserva.id, 2, date(2026, 11, 29), 12, AHORA, SALAS)
+    assert modificada.sala_id == 2
+    assert modificada.fecha == date(2026, 11, 29)
+    assert modificada.hora_inicio == 12
+
+
+def test_modificar_reserva_cancelada():
+    servicio = ServicioReservas()
+    reserva = servicio.crear_reserva(1, date(2026, 11, 28), 10, AHORA, SALAS)
+    servicio.cancelar_reserva(reserva.id)
+    with pytest.raises(YaCancelada):
+        servicio.modificar_reserva(reserva.id, 2, date(2026, 11, 29), 12, AHORA, SALAS)
+
+
+def test_modificar_a_hueco_ocupado():
+    servicio = ServicioReservas()
+    servicio.crear_reserva(2, date(2026, 11, 29), 12, AHORA, SALAS)
+    reserva = servicio.crear_reserva(1, date(2026, 11, 28), 10, AHORA, SALAS)
+    with pytest.raises(HuecoOcupado):
+        servicio.modificar_reserva(reserva.id, 2, date(2026, 11, 29), 12, AHORA, SALAS)
+
+
+def test_modificar_reserva_inexistente():
+    servicio = ServicioReservas()
+    with pytest.raises(ReservaNoExiste):
+        servicio.modificar_reserva("999", 1, date(2026, 11, 28), 10, AHORA, SALAS)
+
+def test_precio_media_hora():
+    servicio = ServicioReservas()
+    assert servicio.calcular_precio(10, 10.5) == 10.0
+
+
+def test_precio_hora():
+    servicio = ServicioReservas()
+    assert servicio.calcular_precio(10, 11) == 15.0
+
+
+def test_precio_dia():
+    servicio = ServicioReservas()
+    assert servicio.calcular_precio(8, 20) == 50.0
+
+
+def test_precio_duracion_invalida():
+    servicio = ServicioReservas()
+    with pytest.raises(ValueError):
+        servicio.calcular_precio(10, 10)
+
+
+def test_precio_duracion_no_soportada():
+    servicio = ServicioReservas()
+    with pytest.raises(ValueError):
+        servicio.calcular_precio(10, 12)
