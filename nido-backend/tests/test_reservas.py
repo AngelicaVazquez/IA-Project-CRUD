@@ -123,3 +123,25 @@ def test_precio_duracion_no_soportada():
     servicio = ServicioReservas()
     with pytest.raises(ValueError):
         servicio.calcular_precio(10, 12)
+
+def test_completar_reserva():
+    servicio = ServicioReservas()
+    reserva = servicio.crear_reserva(1, date(2026, 11, 28), 10, AHORA, SALAS)
+    completada = servicio.completar_reserva(reserva.id)
+    assert completada.estado.name == "COMPLETADA"
+
+
+def test_completar_reserva_cancelada():
+    servicio = ServicioReservas()
+    reserva = servicio.crear_reserva(1, date(2026, 11, 28), 10, AHORA, SALAS)
+    servicio.cancelar_reserva(reserva.id)
+    with pytest.raises(YaCancelada):
+        servicio.completar_reserva(reserva.id)
+
+
+def test_completar_reserva_dos_veces():
+    servicio = ServicioReservas()
+    reserva = servicio.crear_reserva(1, date(2026, 11, 28), 10, AHORA, SALAS)
+    servicio.completar_reserva(reserva.id)
+    with pytest.raises(YaCancelada):
+        servicio.completar_reserva(reserva.id)

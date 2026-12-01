@@ -1,6 +1,7 @@
 from datetime import date, datetime
 from app.model import Reserva, EstadoReserva
 from app.errors import HuecoOcupado, ReservaNoExiste, YaCancelada
+from app.rules import validar_reserva
 
 PRECIOS = {
     "media_hora": 10.0,
@@ -13,6 +14,7 @@ class ServicioReservas:
         self._reservas = []
 
     def crear_reserva(self, sala_id, fecha, hora_inicio, ahora, salas_validas):
+        validar_reserva(sala_id, fecha, hora_inicio, ahora, salas_validas)
 
         for r in self._reservas:
             if (r.sala_id == sala_id
@@ -54,10 +56,8 @@ class ServicioReservas:
 
         if reserva.estado == EstadoReserva.CANCELADA:
             raise YaCancelada("No se puede modificar una reserva cancelada.")
-
-        # Validar los nuevos datos (descomentar cuando esté la función de tu compañero)
-        # from app.rules import validar_reserva
-        # validar_reserva(nueva_sala_id, nueva_fecha, nueva_hora_inicio, ahora, salas_validas)
+        
+        validar_reserva(nueva_sala_id, nueva_fecha, nueva_hora_inicio, ahora, salas_validas)
 
         # Comprobar que el nuevo hueco está libre (excluyendo la propia reserva)
         for r in self._reservas:
@@ -85,3 +85,14 @@ class ServicioReservas:
             return PRECIOS["dia"]
         else:
             raise ValueError("Duración no soportada.")
+
+    def completar_reserva(self, reserva_id):
+        reserva = self._buscar(reserva_id)
+
+        if reserva.estado == EstadoReserva.CANCELADA:
+            raise YaCancelada("No se puede completar una reserva cancelada.")
+        if reserva.estado == EstadoReserva.COMPLETADA:
+            raise YaCancelada("La reserva ya está completada.")
+
+        reserva.estado = EstadoReserva.COMPLETADA
+        return reserva

@@ -5,6 +5,7 @@ from enum import Enum
 class EstadoReserva(Enum):
     CONFIRMADA = "confirmed"
     CANCELADA = "cancelled"
+    COMPLETADA = "completed"
 
 @dataclass
 class Reserva:
