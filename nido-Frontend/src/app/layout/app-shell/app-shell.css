@@ -1,0 +1,31 @@
+:host {
+  display: grid;
+  grid-template-columns: 15.25rem 1fr;
+  min-height: 100vh;
+}
+
+.contenido {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background:
+    radial-gradient(circle at 100% 30%, rgb(178 234 211 / 0.3), transparent 40%),
+    radial-gradient(circle at 0% 100%, rgb(201 221 240 / 0.65), transparent 45%),
+    var(--fondo);
+}
+
+.pagina {
+  flex: 1;
+  padding: 2rem 2.5rem;
+  max-width: 100rem;
+}
+
+@media (max-width: 900px) {
+  :host {
+    grid-template-columns: 1fr;
+  }
+
+  .pagina {
+    padding: 1.25rem 1rem;
+  }
+}
