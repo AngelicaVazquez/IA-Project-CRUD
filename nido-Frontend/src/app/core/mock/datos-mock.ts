@@ -7,8 +7,7 @@ export const SALAS_MOCK: Sala[] = [
   { id: 2, nombre: 'Sala 2' },
   { id: 3, nombre: 'Sala 3' },
   { id: 4, nombre: 'Sala 4' },
-  { id: 5, nombre: 'Sala 5' },
-  { id: 6, nombre: 'Sala 6' },
+  { id: 5, nombre: 'Sala 5' }
 ];
 
 export const FRANJAS_MOCK: FranjaHoraria[] = [
