@@ -3,6 +3,7 @@ from fastapi import FastAPI, HTTPException, Response
 from fastapi import Request
 from fastapi.responses import JSONResponse
 from app.service import ServicioReservas
+from app.availability import disponibilidad_salas, reservas_de_sala
 from app.schemas import (
     ReservaIn,
     ReservaOut,
@@ -116,3 +117,30 @@ def calcular_precio(datos: PrecioIn):
         }
     except ValueError as exc:
         raise HTTPException(422, detail=str(exc))
+
+# Consulta las salas disponibles en una fecha y hora determinadas.
+# Valida que la hora esté entre las 8 y las 19.
+# Obtiene las reservas existentes y devuelve los IDs de las salas libres.
+@app.get("/salas-libres", response_model=list[int])
+def consultar_salas_libres(fecha: date, hora: int):
+    if not 8 <= hora <= 19:
+        raise HTTPException(422, detail="Hora fuera de rango")
+
+    return disponibilidad_salas(
+        servicio.listar_reservas(),
+        fecha,
+        datetime.combine(fecha, datetime.min.time()).replace(hour=hora),
+        SALAS
+    )  
+
+# Consulta las reservas confirmadas de una sala en una fecha determinada.
+@app.get("/salas/{sala_id}/reservas", response_model=list[ReservaOut])
+def consultar_reservas_de_sala(sala_id: int, fecha: date):
+    if sala_id not in SALAS:
+        raise HTTPException(422, detail="Sala no válida")
+
+    return reservas_de_sala(
+        servicio.listar_reservas(),
+        sala_id,
+        fecha
+    )
