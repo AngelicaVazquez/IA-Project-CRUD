@@ -28,3 +28,14 @@ class ReservaNoExiste(ErrorReserva):
 # ya está cancelada.
 class YaCancelada(ErrorReserva):
     pass
+
+class EmailYaRegistrado(ErrorReserva):
+    pass
+
+
+class CredencialesInvalidas(ErrorReserva):
+    pass
+
+
+class TokenInvalido(ErrorReserva):
+    pass

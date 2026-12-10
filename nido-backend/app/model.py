@@ -15,3 +15,10 @@ class Reserva:
     hora_inicio: int
     hora_fin: int
     estado: EstadoReserva = EstadoReserva.CONFIRMADA
+
+@dataclass
+class Usuario:
+    id: str
+    email: str
+    nombre: str
+    password_hash: str
