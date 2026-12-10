@@ -11,6 +11,7 @@ class ServicioReservas:
 
     def __init__(self):
         self._reservas = []
+        self._siguiente_id = 1
 
     def crear_reserva(
         self,
@@ -44,7 +45,7 @@ class ServicioReservas:
                 )
 
         nueva = Reserva(
-            id=str(len(self._reservas) + 1),
+            id=str(self._siguiente_id),
             sala_id=sala_id,
             fecha=fecha,
             hora_inicio=hora_inicio,
@@ -52,6 +53,8 @@ class ServicioReservas:
         )
 
         self._reservas.append(nueva)
+        self._siguiente_id += 1
+
         return nueva
 
     def cancelar_reserva(self, reserva_id):
@@ -59,6 +62,11 @@ class ServicioReservas:
 
         if reserva.estado == EstadoReserva.CANCELADA:
             raise YaCancelada("La reserva ya está cancelada.")
+
+        if reserva.estado == EstadoReserva.COMPLETADA:
+            raise YaCancelada(
+                "No se puede cancelar una reserva completada."
+            )
 
         reserva.estado = EstadoReserva.CANCELADA
         return reserva
@@ -91,6 +99,11 @@ class ServicioReservas:
         if reserva.estado == EstadoReserva.CANCELADA:
             raise YaCancelada(
                 "No se puede modificar una reserva cancelada."
+            )
+
+        if reserva.estado == EstadoReserva.COMPLETADA:
+            raise YaCancelada(
+                "No se puede modificar una reserva completada."
             )
 
         validar_reserva(
@@ -127,7 +140,6 @@ class ServicioReservas:
         return reserva
 
     def calcular_precio(self, hora_inicio, hora_fin):
-        # Aplicar las mismas reglas horarias que a las reservas.
         validar_intervalo(hora_inicio, hora_fin)
 
         duracion = hora_fin - hora_inicio

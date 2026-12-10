@@ -19,6 +19,7 @@ from app.errors import (
     HuecoOcupado,
     YaCancelada,
 )
+from app.rules import validar_hora_reserva
 
 
 app = FastAPI(title="NIDO API")
@@ -118,8 +119,7 @@ def calcular_precio(datos: PrecioIn):
 
 @app.get("/salas-libres", response_model=list[int])
 def consultar_salas_libres(fecha: date, hora: float):
-    if not 8 <= hora <= 19:
-        raise HTTPException(422, detail="Hora fuera de rango")
+    validar_hora_reserva(hora)
 
     minutos_totales = round(hora * 60)
     hora_consulta = (

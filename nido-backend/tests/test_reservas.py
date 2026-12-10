@@ -11,45 +11,60 @@ AHORA = datetime(2026, 11, 27, 10, 0)
 SALAS = [1, 2, 3, 4, 5]
 
 
+def crear_reserva(servicio, sala=1, fecha=None, inicio=10, fin=11):
+    return servicio.crear_reserva(
+        sala,
+        fecha or date(2026, 11, 28),
+        inicio,
+        fin,
+        AHORA,
+        SALAS,
+    )
+
+
 def test_crear_reserva():
     servicio = ServicioReservas()
-    reserva = servicio.crear_reserva(
-        1, date(2026, 11, 28), 10, 11, AHORA, SALAS
-    )
+    reserva = crear_reserva(servicio)
+
     assert reserva.sala_id == 1
     assert reserva.estado.name == "CONFIRMADA"
 
 
 def test_hueco_ocupado():
     servicio = ServicioReservas()
-    servicio.crear_reserva(
-        1, date(2026, 11, 28), 10, 11, AHORA, SALAS
-    )
+    crear_reserva(servicio)
 
     with pytest.raises(HuecoOcupado):
-        servicio.crear_reserva(
-            1, date(2026, 11, 28), 10, 11, AHORA, SALAS
-        )
+        crear_reserva(servicio)
 
 
 def test_cancelar_reserva():
     servicio = ServicioReservas()
-    reserva = servicio.crear_reserva(
-        1, date(2026, 11, 28), 10, 11, AHORA, SALAS
-    )
+    reserva = crear_reserva(servicio)
+
     servicio.cancelar_reserva(reserva.id)
+
     assert reserva.estado.name == "CANCELADA"
 
 
 def test_cancelar_dos_veces():
     servicio = ServicioReservas()
-    reserva = servicio.crear_reserva(
-        1, date(2026, 11, 28), 10, 11, AHORA, SALAS
-    )
+    reserva = crear_reserva(servicio)
     servicio.cancelar_reserva(reserva.id)
 
     with pytest.raises(YaCancelada):
         servicio.cancelar_reserva(reserva.id)
+
+
+def test_cancelar_reserva_completada():
+    servicio = ServicioReservas()
+    reserva = crear_reserva(servicio)
+    servicio.completar_reserva(reserva.id)
+
+    with pytest.raises(YaCancelada):
+        servicio.cancelar_reserva(reserva.id)
+
+    assert reserva.estado.name == "COMPLETADA"
 
 
 def test_reserva_no_existe():
@@ -66,12 +81,8 @@ def test_listar_reservas_vacio():
 
 def test_listar_reservas_con_datos():
     servicio = ServicioReservas()
-    servicio.crear_reserva(
-        1, date(2026, 11, 28), 10, 11, AHORA, SALAS
-    )
-    servicio.crear_reserva(
-        2, date(2026, 11, 28), 11, 12, AHORA, SALAS
-    )
+    crear_reserva(servicio, sala=1)
+    crear_reserva(servicio, sala=2, inicio=11, fin=12)
 
     reservas = servicio.listar_reservas()
 
@@ -82,10 +93,10 @@ def test_listar_reservas_con_datos():
 
 def test_obtener_reserva_existente():
     servicio = ServicioReservas()
-    creada = servicio.crear_reserva(
-        1, date(2026, 11, 28), 10, 11, AHORA, SALAS
-    )
+    creada = crear_reserva(servicio)
+
     encontrada = servicio.obtener_reserva(creada.id)
+
     assert encontrada is creada
 
 
@@ -98,12 +109,16 @@ def test_obtener_reserva_inexistente():
 
 def test_modificar_reserva():
     servicio = ServicioReservas()
-    reserva = servicio.crear_reserva(
-        1, date(2026, 11, 28), 10, 11, AHORA, SALAS
-    )
+    reserva = crear_reserva(servicio)
 
     modificada = servicio.modificar_reserva(
-        reserva.id, 2, date(2026, 11, 29), 12, 13, AHORA, SALAS
+        reserva.id,
+        2,
+        date(2026, 11, 29),
+        12,
+        13,
+        AHORA,
+        SALAS,
     )
 
     assert modificada.sala_id == 2
@@ -113,9 +128,7 @@ def test_modificar_reserva():
 
 def test_modificar_reserva_cancelada():
     servicio = ServicioReservas()
-    reserva = servicio.crear_reserva(
-        1, date(2026, 11, 28), 10, 11, AHORA, SALAS
-    )
+    reserva = crear_reserva(servicio)
     servicio.cancelar_reserva(reserva.id)
 
     with pytest.raises(YaCancelada):
@@ -124,14 +137,27 @@ def test_modificar_reserva_cancelada():
         )
 
 
+def test_modificar_reserva_completada():
+    servicio = ServicioReservas()
+    reserva = crear_reserva(servicio)
+    servicio.completar_reserva(reserva.id)
+
+    with pytest.raises(YaCancelada):
+        servicio.modificar_reserva(
+            reserva.id, 2, date(2026, 11, 29), 12, 13, AHORA, SALAS
+        )
+
+    assert reserva.sala_id == 1
+    assert reserva.hora_inicio == 10
+    assert reserva.estado.name == "COMPLETADA"
+
+
 def test_modificar_a_hueco_ocupado():
     servicio = ServicioReservas()
-    servicio.crear_reserva(
-        2, date(2026, 11, 29), 12, 13, AHORA, SALAS
+    crear_reserva(
+        servicio, sala=2, fecha=date(2026, 11, 29), inicio=12, fin=13
     )
-    reserva = servicio.crear_reserva(
-        1, date(2026, 11, 28), 10, 11, AHORA, SALAS
-    )
+    reserva = crear_reserva(servicio)
 
     with pytest.raises(HuecoOcupado):
         servicio.modificar_reserva(
@@ -172,19 +198,16 @@ def test_precio_duracion_invalida():
 
 def test_completar_reserva():
     servicio = ServicioReservas()
-    reserva = servicio.crear_reserva(
-        1, date(2026, 11, 28), 10, 11, AHORA, SALAS
-    )
+    reserva = crear_reserva(servicio)
 
     completada = servicio.completar_reserva(reserva.id)
+
     assert completada.estado.name == "COMPLETADA"
 
 
 def test_completar_reserva_cancelada():
     servicio = ServicioReservas()
-    reserva = servicio.crear_reserva(
-        1, date(2026, 11, 28), 10, 11, AHORA, SALAS
-    )
+    reserva = crear_reserva(servicio)
     servicio.cancelar_reserva(reserva.id)
 
     with pytest.raises(YaCancelada):
@@ -193,23 +216,29 @@ def test_completar_reserva_cancelada():
 
 def test_completar_reserva_dos_veces():
     servicio = ServicioReservas()
-    reserva = servicio.crear_reserva(
-        1, date(2026, 11, 28), 10, 11, AHORA, SALAS
-    )
+    reserva = crear_reserva(servicio)
     servicio.completar_reserva(reserva.id)
 
     with pytest.raises(YaCancelada):
         servicio.completar_reserva(reserva.id)
 
 
+def test_ids_correlativos():
+    servicio = ServicioReservas()
+
+    primera = crear_reserva(servicio)
+    segunda = crear_reserva(
+        servicio, sala=2, inicio=11, fin=12
+    )
+
+    assert primera.id == "1"
+    assert segunda.id == "2"
+
+
 def test_filtrar_por_sala():
     servicio = ServicioReservas()
-    servicio.crear_reserva(
-        1, date(2026, 11, 28), 10, 11, AHORA, SALAS
-    )
-    servicio.crear_reserva(
-        2, date(2026, 11, 28), 11, 12, AHORA, SALAS
-    )
+    crear_reserva(servicio, sala=1)
+    crear_reserva(servicio, sala=2, inicio=11, fin=12)
 
     resultado = servicio.filtrar_reservas(sala_id=1)
 
@@ -219,11 +248,9 @@ def test_filtrar_por_sala():
 
 def test_filtrar_por_fecha():
     servicio = ServicioReservas()
-    servicio.crear_reserva(
-        1, date(2026, 11, 28), 10, 11, AHORA, SALAS
-    )
-    servicio.crear_reserva(
-        2, date(2026, 11, 29), 11, 12, AHORA, SALAS
+    crear_reserva(servicio, fecha=date(2026, 11, 28))
+    crear_reserva(
+        servicio, sala=2, fecha=date(2026, 11, 29), inicio=11, fin=12
     )
 
     resultado = servicio.filtrar_reservas(
@@ -236,11 +263,9 @@ def test_filtrar_por_fecha():
 
 def test_filtrar_por_sala_y_fecha():
     servicio = ServicioReservas()
-    servicio.crear_reserva(
-        1, date(2026, 11, 28), 10, 11, AHORA, SALAS
-    )
-    servicio.crear_reserva(
-        1, date(2026, 11, 29), 10, 11, AHORA, SALAS
+    crear_reserva(servicio, sala=1, fecha=date(2026, 11, 28))
+    crear_reserva(
+        servicio, sala=1, fecha=date(2026, 11, 29), inicio=11, fin=12
     )
 
     resultado = servicio.filtrar_reservas(
@@ -254,6 +279,7 @@ def test_filtrar_por_sala_y_fecha():
 def test_filtrar_sin_resultados():
     servicio = ServicioReservas()
     resultado = servicio.filtrar_reservas(sala_id=99)
+
     assert resultado == []
 
 
@@ -261,32 +287,20 @@ def test_crear_reserva_hora_fin_invalida():
     servicio = ServicioReservas()
 
     with pytest.raises(ValueError):
-        servicio.crear_reserva(
-            1, date(2026, 11, 28), 10, 10, AHORA, SALAS
-        )
+        crear_reserva(servicio, inicio=10, fin=10)
 
 
 def test_solapamiento_parcial_inicio_dentro():
     servicio = ServicioReservas()
-
-    servicio.crear_reserva(
-        1, date(2026, 11, 28), 10, 12, AHORA, SALAS
-    )
+    crear_reserva(servicio, inicio=10, fin=12)
 
     with pytest.raises(HuecoOcupado):
-        servicio.crear_reserva(
-            1, date(2026, 11, 28), 11, 13, AHORA, SALAS
-        )
+        crear_reserva(servicio, inicio=11, fin=13)
 
 
 def test_solapamiento_parcial_final_dentro():
     servicio = ServicioReservas()
-
-    servicio.crear_reserva(
-        1, date(2026, 11, 28), 10, 12, AHORA, SALAS
-    )
+    crear_reserva(servicio, inicio=10, fin=12)
 
     with pytest.raises(HuecoOcupado):
-        servicio.crear_reserva(
-            1, date(2026, 11, 28), 11, 13, AHORA, SALAS
-        )
+        crear_reserva(servicio, inicio=9, fin=11)

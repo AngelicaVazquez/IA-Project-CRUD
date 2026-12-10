@@ -165,3 +165,31 @@ def test_rechazar_precio_con_duracion_no_valida(
     respuesta = calcular_precio(client, hora_inicio, hora_fin)
 
     assert respuesta.status_code == 422
+
+
+@pytest.mark.parametrize(
+    "hora",
+    [10.25, 10.75, 8.25, 18.75],
+)
+def test_rechazar_disponibilidad_en_cuartos_de_hora(client, hora):
+    respuesta = client.get(
+        "/salas-libres",
+        params={
+            "fecha": FECHA_FUTURA,
+            "hora": hora,
+        },
+    )
+
+    assert respuesta.status_code == 422
+
+
+def test_aceptar_disponibilidad_en_media_hora(client):
+    respuesta = client.get(
+        "/salas-libres",
+        params={
+            "fecha": FECHA_FUTURA,
+            "hora": 10.5,
+        },
+    )
+
+    assert respuesta.status_code == 200
