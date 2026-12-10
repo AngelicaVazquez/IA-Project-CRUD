@@ -1,0 +1,24 @@
+﻿# Python
+**/.venv/
+**/.venv-*/
+**/__pycache__/
+**/.pytest_cache/
+*.py[cod]
+*.db
+
+# Node / Angular
+**/node_modules/
+**/dist/
+**/.angular/cache/
+**/coverage/
+
+# IDE y sistema
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+# Copias de seguridad y archivos sensibles
+/backups/
+.env
+.env.*
+!.env.example
