@@ -19,7 +19,12 @@ Diagrama de la base de datos: [`docs/databases/nido_uml.png`](docs/databases/nid
 ## Cómo funciona
 
 ```text
-Frontend (Angular)  ──HTTP──▶  Backend (API REST)  ──SQL──▶  MySQL
+┌────────────────┐    peticiones HTTP    ┌────────────────┐    consultas SQL    ┌────────────────┐
+│   Frontend     │ ───────────────────▶  │    Backend     │ ─────────────────▶  │  Base de datos │
+│   (Angular)    │ ◀───────────────────  │  (API REST)    │ ◀─────────────────  │    (MySQL)     │
+└────────────────┘     respuestas JSON   └────────────────┘      resultados     └────────────────┘
+   lo que ve y usa                        reglas del negocio                      salas, franjas
+   el usuario                             y validaciones                          y reservas
 ```
 
 - **Base de datos:** tres tablas principales (`rooms`, `time_slots`, `reservations`) más `users`.
