@@ -20,8 +20,8 @@ Diagrama de la base de datos: [`docs/databases/nido_uml.png`](docs/databases/nid
 
 ```text
 ┌────────────────┐    peticiones HTTP    ┌────────────────┐    consultas SQL    ┌────────────────┐
-│   Frontend     │ ───────────────────▶  │    Backend     │ ─────────────────▶  │  Base de datos │
-│   (Angular)    │ ◀───────────────────  │  (API REST)    │ ◀─────────────────  │    (MySQL)     │
+│   Frontend     │ ──────────────────>   │    Backend     │ ────────────────>   │  Base de datos │
+│   (Angular)    │ <──────────────────   │  (API REST)    │ <────────────────   │    (MySQL)     │
 └────────────────┘     respuestas JSON   └────────────────┘      resultados     └────────────────┘
    lo que ve y usa                        reglas del negocio                      salas, franjas
    el usuario                             y validaciones                          y reservas
