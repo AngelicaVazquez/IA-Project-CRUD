@@ -32,3 +32,14 @@ class ReservaNoExiste(ErrorReserva):
 # Se lanza cuando se intenta operar sobre una reserva ya cancelada.
 class YaCancelada(ErrorReserva):
     pass
+
+class EmailYaRegistrado(ErrorReserva):
+    pass
+
+
+class CredencialesInvalidas(ErrorReserva):
+    pass
+
+
+class TokenInvalido(ErrorReserva):
+    pass

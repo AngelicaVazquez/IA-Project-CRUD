@@ -1,4 +1,3 @@
-
 from dataclasses import dataclass
 from datetime import date
 from enum import Enum
@@ -18,3 +17,11 @@ class Reserva:
     hora_inicio: float
     hora_fin: float
     estado: EstadoReserva = EstadoReserva.CONFIRMADA
+
+
+@dataclass
+class Usuario:
+    id: str
+    email: str
+    nombre: str
+    password_hash: str
