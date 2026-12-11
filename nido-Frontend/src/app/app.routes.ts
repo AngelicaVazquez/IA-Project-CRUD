@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { conSesion } from './core/services/auth.service';
 import { AppShell } from './layout/app-shell/app-shell';
 
 /**
@@ -27,6 +28,7 @@ export const routes: Routes = [
   {
     path: '',
     component: AppShell,
+    canActivate: [conSesion],
     children: [
       // Ruta raíz: no hay portada propia, así que redirigimos a "Nueva reserva".
       { path: '', pathMatch: 'full', redirectTo: 'nueva-reserva' },

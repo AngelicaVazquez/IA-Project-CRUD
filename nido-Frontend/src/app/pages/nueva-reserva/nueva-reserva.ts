@@ -77,11 +77,16 @@ export class NuevaReserva {
     // Con id: modo edición. Se carga la reserva en el store. Si no existe
     // (por ejemplo, un enlace antiguo o un id inventado), se redirige a
     // "Mis reservas" en lugar de mostrar una pantalla vacía o rota.
-    const reserva = this.reservasService.porId(id);
-    if (reserva) {
-      this.store.cargar(reserva);
-    } else {
-      this.router.navigateByUrl('/mis-reservas');
-    }
+    this.reservasService
+      .cargar()
+      .catch(() => undefined)
+      .then(() => {
+        const reserva = this.reservasService.porId(id);
+        if (reserva) {
+          this.store.cargar(reserva);
+        } else {
+          this.router.navigateByUrl('/mis-reservas');
+        }
+      });
   }
 }

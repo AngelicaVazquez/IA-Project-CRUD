@@ -7,17 +7,17 @@
     <form (submit)="registrar($event)" novalidate>
       <div class="campo">
         <label for="nombre">Nombre</label>
-        <input id="nombre" type="text" class="campo__input" autocomplete="name" />
+        <input id="nombre" name="nombre" type="text" class="campo__input" autocomplete="name" />
       </div>
 
       <div class="campo">
         <label for="email">Email</label>
-        <input id="email" type="email" class="campo__input" autocomplete="email" />
+        <input id="email" name="email" type="email" class="campo__input" autocomplete="email" />
       </div>
 
       <div class="campo">
         <label for="password">Contraseña</label>
-        <input id="password" type="password" class="campo__input" autocomplete="new-password" />
+        <input id="password" name="password" type="password" class="campo__input" autocomplete="new-password" />
       </div>
 
       <button type="submit" class="auth__boton">Crear cuenta</button>

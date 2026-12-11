@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import Swal from 'sweetalert2';
+import { mensajeError } from '../../core/services/mensaje-error';
 import { ReservasService } from '../../core/services/reservas.service';
 import { BookingList } from '../../shared/ui/booking-list/booking-list';
 import { PageHeader } from '../../shared/ui/page-header/page-header';
@@ -33,7 +34,12 @@ export class CancelarReserva {
     if (!respuesta.isConfirmed) return;
 
     // 2. Se elimina la reserva.
-    this.reservasService.cancelar(reserva.id);
+    try {
+      await this.reservasService.cancelar(reserva.id);
+    } catch (error) {
+      Swal.fire({ icon: 'error', title: 'No se pudo cancelar', text: mensajeError(error) });
+      return;
+    }
 
     // 3. Aviso pequeño abajo a la derecha, que se cierra solo.
     Swal.fire({
