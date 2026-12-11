@@ -1,0 +1,147 @@
+
+from datetime import date, datetime, timedelta
+
+from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.responses import JSONResponse
+
+from app.service import ServicioReservas
+from app.availability import disponibilidad_salas, reservas_de_sala
+from app.schemas import (
+    ReservaIn,
+    ReservaOut,
+    ReservaUpdateIn,
+    PrecioIn,
+    PrecioOut,
+)
+from app.errors import (
+    ErrorReserva,
+    ReservaNoExiste,
+    HuecoOcupado,
+    YaCancelada,
+)
+from app.rules import validar_hora_reserva
+
+
+app = FastAPI(title="NIDO API")
+servicio = ServicioReservas()
+
+SALAS = [1, 2, 3, 4, 5]
+
+
+@app.get("/")
+def raiz():
+    return {"mensaje": "Bienvenidos a NIDO API"}
+
+
+@app.exception_handler(ErrorReserva)
+async def error_reserva(request: Request, exc: ErrorReserva):
+    codigo = 422
+
+    if isinstance(exc, ReservaNoExiste):
+        codigo = 404
+    elif isinstance(exc, (HuecoOcupado, YaCancelada)):
+        codigo = 409
+
+    return JSONResponse(
+        status_code=codigo,
+        content={"detail": str(exc)},
+    )
+
+
+@app.post("/reservas", response_model=ReservaOut, status_code=201)
+def crear_reserva(datos: ReservaIn):
+    try:
+        return servicio.crear_reserva(
+            datos.sala_id,
+            datos.fecha,
+            datos.hora_inicio,
+            datos.hora_fin,
+            datetime.now(),
+            SALAS,
+        )
+    except ValueError as exc:
+        raise HTTPException(422, detail=str(exc))
+
+
+@app.get("/reservas", response_model=list[ReservaOut])
+def listar_reservas(
+    sala_id: int | None = None,
+    fecha: date | None = None,
+):
+    return servicio.filtrar_reservas(sala_id, fecha)
+
+
+@app.get("/reservas/{reserva_id}", response_model=ReservaOut)
+def obtener_reserva(reserva_id: str):
+    return servicio.obtener_reserva(reserva_id)
+
+
+@app.patch("/reservas/{reserva_id}", response_model=ReservaOut)
+def modificar_reserva(reserva_id: str, datos: ReservaUpdateIn):
+    actual = servicio.obtener_reserva(reserva_id)
+    cambios = datos.model_dump(exclude_unset=True)
+
+    if any(valor is None for valor in cambios.values()):
+        raise HTTPException(422, detail="No se admite null")
+
+    try:
+        return servicio.modificar_reserva(
+            reserva_id,
+            cambios.get("sala_id", actual.sala_id),
+            cambios.get("fecha", actual.fecha),
+            cambios.get("hora_inicio", actual.hora_inicio),
+            cambios.get("hora_fin", actual.hora_fin),
+            datetime.now(),
+            SALAS,
+        )
+    except ValueError as exc:
+        raise HTTPException(422, detail=str(exc))
+
+
+@app.delete("/reservas/{reserva_id}", status_code=204)
+def cancelar_reserva(reserva_id: str):
+    servicio.cancelar_reserva(reserva_id)
+    return Response(status_code=204)
+
+
+@app.post("/precios", response_model=PrecioOut)
+def calcular_precio(datos: PrecioIn):
+    try:
+        return {
+            "precio": servicio.calcular_precio(
+                datos.hora_inicio,
+                datos.hora_fin,
+            )
+        }
+    except ValueError as exc:
+        raise HTTPException(422, detail=str(exc))
+
+
+@app.get("/salas-libres", response_model=list[int])
+def consultar_salas_libres(fecha: date, hora: float):
+    validar_hora_reserva(hora)
+
+    minutos_totales = round(hora * 60)
+    hora_consulta = (
+        datetime.combine(fecha, datetime.min.time())
+        + timedelta(minutes=minutos_totales)
+    )
+
+    return disponibilidad_salas(
+        servicio.listar_reservas(),
+        fecha,
+        hora_consulta,
+        SALAS,
+    )
+
+
+@app.get("/salas/{sala_id}/reservas", response_model=list[ReservaOut])
+def consultar_reservas_de_sala(sala_id: int, fecha: date):
+    if sala_id not in SALAS:
+        raise HTTPException(422, detail="Sala no válida")
+
+    return reservas_de_sala(
+        servicio.listar_reservas(),
+        sala_id,
+        fecha,
+    )

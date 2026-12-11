@@ -1,26 +1,30 @@
+
 from datetime import date
-from pydantic import BaseModel
+
+from pydantic import BaseModel, Field, ConfigDict
+
 from app.model import EstadoReserva
 
 
 class ReservaIn(BaseModel):
-    sala_id: int
+    sala_id: int = Field(gt=0)
     fecha: date
-    hora_inicio: int
+    hora_inicio: float = Field(ge=8, le=19)
+    hora_fin: float = Field(ge=8, le=19)
 
 
-class ReservaOut(BaseModel):
+class ReservaOut(ReservaIn):
+    model_config = ConfigDict(from_attributes=True)
+
     id: str
-    sala_id: int
-    fecha: date
-    hora_inicio: int
     estado: EstadoReserva
 
 
 class ReservaUpdateIn(BaseModel):
-    sala_id: int
-    fecha: date
-    hora_inicio: int
+    sala_id: int | None = Field(default=None, gt=0)
+    fecha: date | None = None
+    hora_inicio: float | None = Field(default=None, ge=8, le=19)
+    hora_fin: float | None = Field(default=None, ge=8, le=19)
 
 
 class PrecioIn(BaseModel):
