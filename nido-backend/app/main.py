@@ -27,6 +27,7 @@ from app.errors import (
 )
 from app.model import Usuario
 from app.service import ServicioReservas
+from app.persistence import ServicioReservasMySQL
 from app.availability import disponibilidad_salas, reservas_de_sala
 from app.schemas import (
     RegistroIn,
@@ -43,7 +44,8 @@ from app.rules import validar_hora_reserva
 
 app = FastAPI(title="NIDO API")
 
-servicio = ServicioReservas()
+# servicio = ServicioReservas()
+servicio = ServicioReservasMySQL()
 auth_service = AuthService()
 
 SALAS = [1, 2, 3, 4, 5]
