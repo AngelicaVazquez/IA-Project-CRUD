@@ -15,22 +15,17 @@ CREATE TABLE IF NOT EXISTS reservations (
     id_reservation INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     id_room SMALLINT UNSIGNED NOT NULL,
     date DATE NOT NULL,
-    id_start_slot TINYINT UNSIGNED NOT NULL,
-    id_end_slot TINYINT UNSIGNED NOT NULL,
+    start_time TIME NOT NULL,
+    end_time TIME NOT NULL,
+    status VARCHAR(16) NOT NULL DEFAULT 'confirmed',
     
     CONSTRAINT fk_reservation_room 
-        FOREIGN KEY (id_room) REFERENCES nido_db.rooms(id_room)
-        ON DELETE CASCADE,
-    CONSTRAINT fk_reservation_start_slot 
-        FOREIGN KEY (id_start_slot) REFERENCES nido_db.time_slots(id_time_slot),
-    CONSTRAINT fk_reservation_end_slot 
-        FOREIGN KEY (id_end_slot) REFERENCES nido_db.time_slots(id_time_slot),
-    CONSTRAINT chk_slot_order 
-        CHECK (id_end_slot >= id_start_slot)
+        FOREIGN KEY (id_room) REFERENCES rooms(id_room)
+        ON DELETE CASCADE
 );
 
 -- Insert day hours
-INSERT IGNORE INTO nido_db.time_slots (start_time, end_time) VALUES
+INSERT IGNORE INTO time_slots (start_time, end_time) VALUES
 ('00:00:00', '01:00:00'),
 ('01:00:00', '02:00:00'),
 ('02:00:00', '03:00:00'),
@@ -57,7 +52,7 @@ INSERT IGNORE INTO nido_db.time_slots (start_time, end_time) VALUES
 ('23:00:00', '24:00:00');
 
 -- Insert default rooms
-INSERT IGNORE INTO nido_db.rooms (name) VALUES
+INSERT IGNORE INTO rooms (name) VALUES
 ('Roble'),
 ('Pino'),
 ('Olivo'),
