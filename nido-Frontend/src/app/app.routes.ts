@@ -4,14 +4,26 @@ import { AppShell } from './layout/app-shell/app-shell';
 /**
  * Rutas de la aplicación.
  *
- * Todas las páginas cuelgan de AppShell (ruta padre vacía), de modo que el
- * sidebar y la barra superior permanecen visibles y solo cambia el contenido
- * central que se dibuja en su <router-outlet />.
+ * - /login y /registro son pantallas independientes: NO cuelgan de AppShell,
+ *   así que no muestran ni el sidebar ni la barra superior.
+ * - Todas las demás páginas cuelgan de AppShell (ruta padre vacía), de modo que
+ *   el sidebar y la barra superior permanecen visibles y solo cambia el contenido
+ *   central que se dibuja en su <router-outlet />.
  *
  * Cada página se carga con lazy loading (loadComponent): su código se descarga
  * la primera vez que se visita esa URL, no al arrancar la aplicación.
  */
 export const routes: Routes = [
+  // Pantallas sin sidebar ni topbar (van ANTES de la ruta padre '').
+  {
+    path: 'login',
+    loadComponent: () => import('./pages/login/login').then((m) => m.Login),
+  },
+  {
+    path: 'registro',
+    loadComponent: () => import('./pages/registro/registro').then((m) => m.Registro),
+  },
+
   {
     path: '',
     component: AppShell,
@@ -42,8 +54,6 @@ export const routes: Routes = [
 
       // Edición de una reserva concreta: reutilizamos el componente de
       // "Nueva reserva" pasándole el id por la URL (parámetro :id).
-      // NOTA: la ruta existe en el código pero no aparece en la documentación;
-      // confirma si es una funcionalidad planificada o un resto de pruebas.
       {
         path: 'editar-reserva/:id',
         loadComponent: () =>
