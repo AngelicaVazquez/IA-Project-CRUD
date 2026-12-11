@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { ReservaBorradorStore } from '../../../core/services/reserva-borrador.store';
+import { mensajeError } from '../../../core/services/mensaje-error';
 import Swal from 'sweetalert2';
 
 /**
@@ -107,7 +108,19 @@ export class BookingSummary {
     if (!respuesta.isConfirmed) return;
 
     // 2. Se crea o se actualiza la reserva (el store decide cuál de las dos).
-    const reserva = this.store.confirmar();
+    let reserva;
+    try {
+      reserva = await this.store.confirmar();
+    } catch (error) {
+      Swal.fire({
+        icon: 'error',
+        title: 'No se pudo guardar la reserva',
+        text: mensajeError(error),
+        confirmButtonText: 'Entendido',
+        confirmButtonColor: '#1f4e49',
+      });
+      return;
+    }
 
     if (!reserva) {
       Swal.fire({

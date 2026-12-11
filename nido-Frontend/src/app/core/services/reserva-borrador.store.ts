@@ -201,7 +201,7 @@ export class ReservaBorradorStore {
    * - En modo edición, no se limpia nada: la pantalla navega fuera y el
    *   siguiente reiniciar() (o cargar()) pondrá el store en su sitio.
    */
-  confirmar(): Reserva | null {
+  async confirmar(): Promise<Reserva | null> {
     const sala = this.salaSeleccionada();
     if (!sala) return null;
 
@@ -214,11 +214,10 @@ export class ReservaBorradorStore {
 
     const id = this.editandoId();
     if (id !== null) {
-      this.reservasService.actualizar(id, datos);
-      return { ...datos, id };
+      return this.reservasService.actualizar(id, datos);
     }
 
-    const reserva = this.reservasService.crear(datos);
+    const reserva = await this.reservasService.crear(datos);
     this.salaId.set(null);
     return reserva;
   }

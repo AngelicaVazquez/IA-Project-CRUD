@@ -1,5 +1,8 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import Swal from 'sweetalert2';
+import { mensajeError } from '../../core/services/mensaje-error';
+import { ReservasService } from '../../core/services/reservas.service';
 import { Sidebar } from '../sidebar/sidebar';
 import { Topbar } from '../topbar/topbar';
 
@@ -24,4 +27,12 @@ import { Topbar } from '../topbar/topbar';
   templateUrl: './app-shell.html',
   styleUrl: './app-shell.css',
 })
-export class AppShell {}
+export class AppShell {
+  constructor() {
+    inject(ReservasService)
+      .cargar()
+      .catch((error) =>
+        Swal.fire({ icon: 'error', title: 'No se pudieron cargar las reservas', text: mensajeError(error) }),
+      );
+  }
+}
