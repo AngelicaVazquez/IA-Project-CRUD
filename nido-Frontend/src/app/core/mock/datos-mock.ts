@@ -25,8 +25,14 @@ export const FRANJAS_MOCK: FranjaHoraria[] = [
   { id: 12, horaInicio: '19:00', horaFin: '20:00' },
 ];
 
+function fechaRelativa(dias: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + dias);
+  return d.toLocaleDateString('sv-SE');
+}
+
 export const RESERVAS_MOCK: Reserva[] = [
-  { id: 1, salaId: 1, fecha: '2026-11-27', franjaInicioId: 3, franjaFinId: 3 }, // Sala 1, 10:00-11:00
-  { id: 2, salaId: 3, fecha: '2026-11-27', franjaInicioId: 3, franjaFinId: 4 }, // Sala 3, 10:00-12:00
-  { id: 3, salaId: 2, fecha: '2026-11-28', franjaInicioId: 8, franjaFinId: 8 }, // Sala 2, 15:00-16:00
+  { id: 1, salaId: 1, fecha: fechaRelativa(1), franjaInicioId: 3, franjaFinId: 3 }, // Sala 1, 10:00-11:00
+  { id: 2, salaId: 3, fecha: fechaRelativa(1), franjaInicioId: 3, franjaFinId: 4 }, // Sala 3, 10:00-12:00
+  { id: 3, salaId: 2, fecha: fechaRelativa(2), franjaInicioId: 8, franjaFinId: 8 }, // Sala 2, 15:00-16:00
 ];
