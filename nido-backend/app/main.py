@@ -1,34 +1,132 @@
 
 from datetime import date, datetime, timedelta
 
-from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi import (
+    Depends,
+    FastAPI,
+    HTTPException,
+    Request,
+    Response,
+    status,
+)
 from fastapi.responses import JSONResponse
 import pymysql
+from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 
 from app.database import get_db
 from app.persistence import ServicioReservasMySQL
+from app.auth import AuthService, crear_token
+from app.errors import (
+    CredencialesInvalidas,
+    EmailYaRegistrado,
+    ErrorReserva,
+    HuecoOcupado,
+    ReservaNoExiste,
+    TokenInvalido,
+    YaCancelada,
+)
+from app.model import Usuario
+from app.service import ServicioReservas
 from app.availability import disponibilidad_salas, reservas_de_sala
 from app.schemas import (
+    RegistroIn,
+    UsuarioOut,
+    TokenOut,
     ReservaIn,
     ReservaOut,
     ReservaUpdateIn,
     PrecioIn,
     PrecioOut,
 )
-from app.errors import (
-    ErrorReserva,
-    ReservaNoExiste,
-    HuecoOcupado,
-    YaCancelada,
-)
 from app.rules import validar_hora_reserva
 
 
 app = FastAPI(title="NIDO API")
-servicio = ServicioReservasMySQL()
+
+servicio = ServicioReservas()
+auth_service = AuthService()
 
 SALAS = [1, 2, 3, 4, 5]
 
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/token")
+
+
+# AUTENTICACIÓN
+
+def usuario_actual(
+    token: str = Depends(oauth2_scheme),
+) -> Usuario:
+    return auth_service.obtener_usuario(token)
+
+
+@app.exception_handler(EmailYaRegistrado)
+async def email_ya_registrado(request: Request, exc: EmailYaRegistrado):
+    return JSONResponse(
+        status_code=status.HTTP_409_CONFLICT,
+        content={"detail": str(exc)},
+    )
+
+
+@app.exception_handler(CredencialesInvalidas)
+async def credenciales_invalidas(
+    request: Request,
+    exc: CredencialesInvalidas,
+):
+    return JSONResponse(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        content={"detail": str(exc)},
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
+
+@app.exception_handler(TokenInvalido)
+async def token_invalido(request: Request, exc: TokenInvalido):
+    return JSONResponse(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        content={"detail": str(exc)},
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
+
+@app.post(
+    "/auth/registro",
+    response_model=UsuarioOut,
+    status_code=status.HTTP_201_CREATED,
+)
+def registro(datos: RegistroIn):
+    usuario = auth_service.registrar_usuario(
+        datos.email,
+        datos.nombre,
+        datos.password,
+    )
+
+    return UsuarioOut(
+        id=usuario.id,
+        email=usuario.email,
+        nombre=usuario.nombre,
+    )
+
+
+@app.post("/auth/token", response_model=TokenOut)
+def login(form: OAuth2PasswordRequestForm = Depends()):
+    usuario = auth_service.autenticar(
+        form.username,
+        form.password,
+    )
+
+    return TokenOut(access_token=crear_token(usuario.id))
+
+
+@app.get("/auth/yo", response_model=UsuarioOut)
+def yo(usuario: Usuario = Depends(usuario_actual)):
+    return UsuarioOut(
+        id=usuario.id,
+        email=usuario.email,
+        nombre=usuario.nombre,
+    )
+
+
+# API DE RESERVAS
 
 @app.get("/")
 def raiz():
@@ -48,12 +146,12 @@ def salud_base_de_datos(connection=Depends(get_db)):
 
 @app.exception_handler(ErrorReserva)
 async def error_reserva(request: Request, exc: ErrorReserva):
-    codigo = 422
+    codigo = status.HTTP_422_UNPROCESSABLE_ENTITY
 
     if isinstance(exc, ReservaNoExiste):
-        codigo = 404
+        codigo = status.HTTP_404_NOT_FOUND
     elif isinstance(exc, (HuecoOcupado, YaCancelada)):
-        codigo = 409
+        codigo = status.HTTP_409_CONFLICT
 
     return JSONResponse(
         status_code=codigo,
@@ -61,7 +159,11 @@ async def error_reserva(request: Request, exc: ErrorReserva):
     )
 
 
-@app.post("/reservas", response_model=ReservaOut, status_code=201)
+@app.post(
+    "/reservas",
+    response_model=ReservaOut,
+    status_code=status.HTTP_201_CREATED,
+)
 def crear_reserva(datos: ReservaIn):
     try:
         return servicio.crear_reserva(

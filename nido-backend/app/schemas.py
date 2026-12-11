@@ -1,10 +1,30 @@
-
 from datetime import date
 
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 from app.model import EstadoReserva
 
+
+# AUTENTICACIÓN
+
+class RegistroIn(BaseModel):
+    email: EmailStr
+    nombre: str = Field(min_length=1, max_length=100)
+    password: str = Field(min_length=8)
+
+
+class UsuarioOut(BaseModel):
+    id: str
+    email: EmailStr
+    nombre: str
+
+
+class TokenOut(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+
+
+# RESERVAS
 
 class ReservaIn(BaseModel):
     sala_id: int = Field(gt=0)
@@ -26,6 +46,8 @@ class ReservaUpdateIn(BaseModel):
     hora_inicio: float | None = Field(default=None, ge=8, le=19)
     hora_fin: float | None = Field(default=None, ge=8, le=19)
 
+
+# PRECIOS
 
 class PrecioIn(BaseModel):
     hora_inicio: float
