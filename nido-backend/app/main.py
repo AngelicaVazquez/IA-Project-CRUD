@@ -15,7 +15,7 @@ from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 
 from app.database import get_db
 from app.persistence import ServicioReservasMySQL
-from app.auth import AuthService, crear_token
+from app.auth import AuthService, crear_token, revocar_token
 from app.errors import (
     CredencialesInvalidas,
     EmailYaRegistrado,
@@ -126,6 +126,14 @@ def yo(usuario: Usuario = Depends(usuario_actual)):
         email=usuario.email,
         nombre=usuario.nombre,
     )
+
+@app.post(
+    "/auth/logout",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def logout(token: str = Depends(oauth2_scheme)):
+    revocar_token(token)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 # API DE RESERVAS
