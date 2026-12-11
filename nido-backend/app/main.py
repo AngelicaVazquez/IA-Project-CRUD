@@ -1,10 +1,12 @@
 
 from datetime import date, datetime, timedelta
 
-from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
+import pymysql
 
-from app.service import ServicioReservas
+from app.database import get_db
+from app.persistence import ServicioReservasMySQL
 from app.availability import disponibilidad_salas, reservas_de_sala
 from app.schemas import (
     ReservaIn,
@@ -23,7 +25,7 @@ from app.rules import validar_hora_reserva
 
 
 app = FastAPI(title="NIDO API")
-servicio = ServicioReservas()
+servicio = ServicioReservasMySQL()
 
 SALAS = [1, 2, 3, 4, 5]
 
@@ -31,6 +33,17 @@ SALAS = [1, 2, 3, 4, 5]
 @app.get("/")
 def raiz():
     return {"mensaje": "Bienvenidos a NIDO API"}
+
+
+@app.get("/health/database")
+def salud_base_de_datos(connection=Depends(get_db)):
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+            cursor.fetchone()
+    except pymysql.MySQLError as exc:
+        raise HTTPException(status_code=503, detail="Database unavailable") from exc
+    return {"status": "ok"}
 
 
 @app.exception_handler(ErrorReserva)
