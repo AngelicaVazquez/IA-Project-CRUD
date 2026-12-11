@@ -12,8 +12,12 @@
       }
     </p>
 
-    <p class="fecha">
-      <span class="fecha__texto">{{ hoy }}</span>
-    </p>
+    <div class="topbar__derecha">
+      <p class="fecha">
+        <span class="fecha__texto">{{ hoy }}</span>
+      </p>
+
+      <button type="button" class="salir" (click)="salir()">Cerrar sesión</button>
+    </div>
   </div>
 </header>
