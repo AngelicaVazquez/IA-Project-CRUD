@@ -1,31 +1,35 @@
-# clase base de todos los errores relacionados con reservas.
+
+# Clase base de todos los errores relacionados con reservas.
 class ErrorReserva(Exception):
     pass
 
-# se lanza cuando la hora de inicio no está dentro del horario perminitido.
+
+# Se lanza cuando la hora no está dentro del horario permitido.
 class HoraInvalida(ErrorReserva):
     pass
 
-# se lanza cuandi el sala_id no pertenece a las salas válidas
+
+# Se lanza cuando el identificador de sala no es válido.
 class SalaInvalida(ErrorReserva):
     pass
 
-# se lanza cuando se intenta reservar en una fecha u hora que ya ha pasado.
+
+# Se lanza cuando se intenta reservar en una fecha u hora pasada.
 class FechaPasada(ErrorReserva):
     pass
 
-# se lanza cuando la sala ya tiene una reserva confirmada que se solapa con
-# el horario solicitado
+
+# Se lanza cuando la sala tiene una reserva confirmada que se solapa.
 class HuecoOcupado(ErrorReserva):
     pass
 
-# se lanza cuando se busca, modifica, cancela, o completa una reserva con un
-# ID que no existe.
+
+# Se lanza cuando el identificador de reserva no existe.
 class ReservaNoExiste(ErrorReserva):
     pass
 
-# se lanza cuando se intenta cancelar, modificar, o completar una reserva que
-# ya está cancelada.
+
+# Se lanza cuando se intenta operar sobre una reserva ya cancelada.
 class YaCancelada(ErrorReserva):
     pass
 
