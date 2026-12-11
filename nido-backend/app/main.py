@@ -10,8 +10,11 @@ from fastapi import (
     status,
 )
 from fastapi.responses import JSONResponse
+import pymysql
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 
+from app.database import get_db
+from app.persistence import ServicioReservasMySQL
 from app.auth import AuthService, crear_token
 from app.errors import (
     CredencialesInvalidas,
@@ -24,6 +27,7 @@ from app.errors import (
 )
 from app.model import Usuario
 from app.service import ServicioReservas
+from app.persistence import ServicioReservasMySQL
 from app.availability import disponibilidad_salas, reservas_de_sala
 from app.schemas import (
     RegistroIn,
@@ -40,7 +44,8 @@ from app.rules import validar_hora_reserva
 
 app = FastAPI(title="NIDO API")
 
-servicio = ServicioReservas()
+# servicio = ServicioReservas()
+servicio = ServicioReservasMySQL()
 auth_service = AuthService()
 
 SALAS = [1, 2, 3, 4, 5]
@@ -128,6 +133,17 @@ def yo(usuario: Usuario = Depends(usuario_actual)):
 @app.get("/")
 def raiz():
     return {"mensaje": "Bienvenidos a NIDO API"}
+
+
+@app.get("/health/database")
+def salud_base_de_datos(connection=Depends(get_db)):
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+            cursor.fetchone()
+    except pymysql.MySQLError as exc:
+        raise HTTPException(status_code=503, detail="Database unavailable") from exc
+    return {"status": "ok"}
 
 
 @app.exception_handler(ErrorReserva)
