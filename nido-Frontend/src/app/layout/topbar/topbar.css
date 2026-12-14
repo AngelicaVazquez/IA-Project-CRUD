@@ -108,6 +108,33 @@
   text-transform: uppercase;
 }
 
+.topbar__derecha {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* Botón de cerrar sesión: mismo estilo de píldora que la fecha */
+.salir {
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  padding: 0.55rem 1.1rem;
+  color: #fff;
+  background: var(--verde-panel);
+  border: 1px solid var(--verde-panel);
+  border-radius: 999px;
+  box-shadow: 0 2px 8px rgb(15 61 58 / 0.15);
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+  animation: aparecer 0.6s ease both;
+}
+
+.salir:hover {
+  background: var(--verde-oscuro);
+  transform: translateY(-1px);
+}
+
 /* Pantallas estrechas o con mucho zoom */
 @media (max-width: 900px) {
   .topbar {

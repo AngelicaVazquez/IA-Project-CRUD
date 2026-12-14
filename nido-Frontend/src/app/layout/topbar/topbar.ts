@@ -1,7 +1,8 @@
 import { Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
-import { filter, map, startWith } from 'rxjs';
+import { filter, firstValueFrom, map, startWith } from 'rxjs';
+import { AuthService } from '../../core/services/auth.service';
 
 /**
  * Títulos de la barra superior, emparejados con el prefijo de su URL.
@@ -33,7 +34,7 @@ const TITULOS: [string, string][] = [
 })
 export class Topbar {
   private readonly router = inject(Router);
-
+  private readonly auth = inject(AuthService);
   /**
    * Título de la página actual, como signal.
    *
@@ -81,4 +82,10 @@ export class Topbar {
     month: 'long',
     year: 'numeric',
   });
+  
+
+  protected async salir(): Promise<void> {
+  await this.auth.salir();
+  this.router.navigateByUrl('/login');
+  }
 }
