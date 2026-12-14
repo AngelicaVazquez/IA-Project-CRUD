@@ -33,6 +33,23 @@ export class AuthService {
       return false;
     }
   }
+
+  /** Cierra la sesión: avisa al backend y borra el token del navegador. */
+  async salir(): Promise<void> {
+    const token = sessionStorage.getItem(CLAVE);
+    sessionStorage.removeItem(CLAVE); // primero lo borramos: la sesión se cierra pase lo que pase
+    if (!token) return;
+
+    try {
+      await firstValueFrom(
+        this.http.post('/api/auth/logout', null, {
+          headers: { Authorization: `Bearer ${token}` },
+        }),
+      );
+    } catch {
+      // Si el servidor no responde (o aún no tiene logout), la sesión local ya está cerrada.
+    }
+  }
 }
 
 export const conSesion: CanActivateFn = () =>
