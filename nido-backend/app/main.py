@@ -1,6 +1,6 @@
-
 from datetime import date, datetime, timedelta
 
+import pymysql
 from fastapi import (
     Depends,
     FastAPI,
@@ -10,12 +10,11 @@ from fastapi import (
     status,
 )
 from fastapi.responses import JSONResponse
-import pymysql
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 
-from app.database import get_db
-from app.persistence import ServicioReservasMySQL
 from app.auth import AuthService, crear_token, revocar_token
+from app.availability import disponibilidad_salas, reservas_de_sala
+from app.database import get_db
 from app.errors import (
     CredencialesInvalidas,
     EmailYaRegistrado,
@@ -26,27 +25,23 @@ from app.errors import (
     YaCancelada,
 )
 from app.model import Usuario
-from app.service import ServicioReservas
 from app.persistence import ServicioReservasMySQL
-from app.availability import disponibilidad_salas, reservas_de_sala
+from app.rules import validar_hora_reserva
 from app.schemas import (
+    PrecioIn,
+    PrecioOut,
     RegistroIn,
-    UsuarioOut,
-    TokenOut,
     ReservaIn,
     ReservaOut,
     ReservaUpdateIn,
-    PrecioIn,
-    PrecioOut,
+    TokenOut,
+    UsuarioOut,
 )
-from app.rules import validar_hora_reserva
 
 
 app = FastAPI(title="NIDO API")
 
-# servicio = ServicioReservas()
 servicio = ServicioReservasMySQL()
-auth_service = AuthService()
 
 SALAS = [1, 2, 3, 4, 5]
 
@@ -55,10 +50,17 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/token")
 
 # AUTENTICACIÓN
 
+
+def get_auth_service(db=Depends(get_db)) -> AuthService:
+    # FastAPI abre una conexión por petición y la cierra al terminar.
+    return AuthService(db)
+
+
 def usuario_actual(
     token: str = Depends(oauth2_scheme),
+    auth: AuthService = Depends(get_auth_service),
 ) -> Usuario:
-    return auth_service.obtener_usuario(token)
+    return auth.obtener_usuario(token)
 
 
 @app.exception_handler(EmailYaRegistrado)
@@ -95,8 +97,11 @@ async def token_invalido(request: Request, exc: TokenInvalido):
     response_model=UsuarioOut,
     status_code=status.HTTP_201_CREATED,
 )
-def registro(datos: RegistroIn):
-    usuario = auth_service.registrar_usuario(
+def registro(
+    datos: RegistroIn,
+    auth: AuthService = Depends(get_auth_service),
+):
+    usuario = auth.registrar_usuario(
         datos.email,
         datos.nombre,
         datos.password,
@@ -110,8 +115,11 @@ def registro(datos: RegistroIn):
 
 
 @app.post("/auth/token", response_model=TokenOut)
-def login(form: OAuth2PasswordRequestForm = Depends()):
-    usuario = auth_service.autenticar(
+def login(
+    form: OAuth2PasswordRequestForm = Depends(),
+    auth: AuthService = Depends(get_auth_service),
+):
+    usuario = auth.autenticar(
         form.username,
         form.password,
     )
@@ -127,6 +135,7 @@ def yo(usuario: Usuario = Depends(usuario_actual)):
         nombre=usuario.nombre,
     )
 
+
 @app.post(
     "/auth/logout",
     status_code=status.HTTP_204_NO_CONTENT,
@@ -137,6 +146,7 @@ def logout(token: str = Depends(oauth2_scheme)):
 
 
 # API DE RESERVAS
+
 
 @app.get("/")
 def raiz():
@@ -150,7 +160,11 @@ def salud_base_de_datos(connection=Depends(get_db)):
             cursor.execute("SELECT 1")
             cursor.fetchone()
     except pymysql.MySQLError as exc:
-        raise HTTPException(status_code=503, detail="Database unavailable") from exc
+        raise HTTPException(
+            status_code=503,
+            detail="Database unavailable",
+        ) from exc
+
     return {"status": "ok"}
 
 

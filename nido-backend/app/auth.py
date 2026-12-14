@@ -9,6 +9,13 @@ import jwt
 from app.errors import CredencialesInvalidas, TokenInvalido
 from app.model import Usuario
 
+import pymysql
+
+from app.errors import (
+    CredencialesInvalidas,
+    EmailYaRegistrado,
+    TokenInvalido
+)
 
 # CONFIGURACIÓN JWT
 
@@ -161,11 +168,25 @@ def revocar_token(token: str) -> None:
     TOKENS_REVOCADOS[jti] = float(expiracion)
 
 
-# USUARIOS EN MEMORIA
+# USUARIOS EN MYSQL
+
+def _usuario_desde_fila(fila: dict) -> Usuario:
+    """
+    Convierte una fila de MySQL en el modelo de dominio Usuario.
+    Aquí se resuelve la diferencia de nombres entre la tabla y el modelo.
+    """
+    return Usuario(
+        id=str(fila["id_user"]),   # MySQL usa int, el dominio usa str
+        email=fila["email"],
+        nombre=fila["name"],       # la columna se llama name, el campo nombre
+        password_hash=fila["password_hash"],
+    )
+
 
 class AuthService:
-    def __init__(self):
-        self._usuarios: list[Usuario] = []
+    def __init__(self, db):
+        # Conexión PyMySQL inyectada desde FastAPI con Depends(get_db).
+        self.db = db
 
     def registrar_usuario(
         self,
@@ -174,28 +195,54 @@ class AuthService:
         password: str,
     ) -> Usuario:
         """
-        Registra un usuario y evita duplicados por email.
+        Registra un usuario en la tabla users.
+        Evita duplicados por email y guarda la contraseña hasheada.
         """
-        from app.errors import EmailYaRegistrado
-
         email = email.strip().lower()
+        nombre = nombre.strip()
 
-        for usuario in self._usuarios:
-            if usuario.email == email:
+        # Calculamos el hash antes de abrir el cursor.
+        password_hash = generar_hash_password(password)
+
+        with self.db.cursor() as cursor:
+            # Comprobación previa para dar un 409 claro.
+            cursor.execute(
+                "SELECT id_user FROM users WHERE email = %s",
+                (email,),
+            )
+
+            if cursor.fetchone() is not None:
+                # Cerramos la transacción abierta por el SELECT.
+                self.db.rollback()
                 raise EmailYaRegistrado(
                     "El email ya está registrado."
                 )
 
-        usuario = Usuario(
-            id=str(len(self._usuarios) + 1),
+            try:
+                cursor.execute(
+                    "INSERT INTO users (name, email, password_hash) "
+                    "VALUES (%s, %s, %s)",
+                    (nombre, email, password_hash),
+                )
+            except pymysql.err.IntegrityError:
+                # Protección ante dos registros simultáneos con el mismo email:
+                # el UNIQUE de MySQL es la última barrera.
+                self.db.rollback()
+                raise EmailYaRegistrado(
+                    "El email ya está registrado."
+                )
+
+            id_user = cursor.lastrowid
+
+        # Confirmamos solo cuando todo ha ido bien.
+        self.db.commit()
+
+        return Usuario(
+            id=str(id_user),
             email=email,
-            nombre=nombre.strip(),
-            password_hash=generar_hash_password(password),
+            nombre=nombre,
+            password_hash=password_hash,
         )
-
-        self._usuarios.append(usuario)
-
-        return usuario
 
     def autenticar(
         self,
@@ -203,25 +250,32 @@ class AuthService:
         password: str,
     ) -> Usuario:
         """
-        Comprueba las credenciales del usuario.
+        Comprueba las credenciales contra la tabla users.
         """
         email = email.strip().lower()
 
-        for usuario in self._usuarios:
-            if usuario.email == email:
-                if verificar_password(
-                    password,
-                    usuario.password_hash,
-                ):
-                    return usuario
+        with self.db.cursor(pymysql.cursors.DictCursor) as cursor:
+            cursor.execute(
+                "SELECT id_user, name, email, password_hash "
+                "FROM users WHERE email = %s",
+                (email,),
+            )
 
-                raise CredencialesInvalidas(
-                    "Email o contraseña incorrectos."
-                )
+            fila = cursor.fetchone()
 
-        raise CredencialesInvalidas(
-            "Email o contraseña incorrectos."
-        )
+        # Mismo error si el email no existe o si la contraseña falla:
+        # así no revelamos qué cuentas están registradas.
+        if fila is None:
+            raise CredencialesInvalidas(
+                "Email o contraseña incorrectos."
+            )
+
+        if not verificar_password(password, fila["password_hash"]):
+            raise CredencialesInvalidas(
+                "Email o contraseña incorrectos."
+            )
+
+        return _usuario_desde_fila(fila)
 
     def obtener_usuario(self, token: str) -> Usuario:
         """
@@ -229,10 +283,25 @@ class AuthService:
         """
         usuario_id = verificar_token(token)
 
-        for usuario in self._usuarios:
-            if usuario.id == usuario_id:
-                return usuario
+        try:
+            id_user = int(usuario_id)
+        except ValueError:
+            raise TokenInvalido(
+                "El token no contiene un usuario válido."
+            )
 
-        raise TokenInvalido(
-            "El usuario del token no existe."
-        )
+        with self.db.cursor(pymysql.cursors.DictCursor) as cursor:
+            cursor.execute(
+                "SELECT id_user, name, email, password_hash "
+                "FROM users WHERE id_user = %s",
+                (id_user,),
+            )
+
+            fila = cursor.fetchone()
+
+        if fila is None:
+            raise TokenInvalido(
+                "El usuario del token no existe."
+            )
+
+        return _usuario_desde_fila(fila)

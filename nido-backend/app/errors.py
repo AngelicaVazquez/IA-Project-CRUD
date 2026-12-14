@@ -43,3 +43,6 @@ class CredencialesInvalidas(ErrorReserva):
 
 class TokenInvalido(ErrorReserva):
     pass
+
+class EmaiYaRegistrado(ErrorReserva):
+    pass
