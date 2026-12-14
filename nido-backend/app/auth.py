@@ -1,43 +1,76 @@
-
+import os
 import hashlib
 import hmac
 import secrets
+
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 
 import jwt
-
-from app.errors import CredencialesInvalidas, TokenInvalido
-from app.model import Usuario
-
 import pymysql
 
+from fastapi import HTTPException
+
+from app.database import get_db
 from app.errors import (
     CredencialesInvalidas,
     EmailYaRegistrado,
-    TokenInvalido
+    TokenInvalido,
+)
+from app.model import Usuario
+
+
+# ============================================================
+# CONFIGURACIÓN JWT
+# ============================================================
+
+SECRET_KEY = os.getenv(
+    "JWT_SECRET_KEY",
+    "nido-desarrollo-clave-segura-2026-32bytes",
 )
 
-# CONFIGURACIÓN JWT
-
-SECRET_KEY = "cambia-esta-clave-en-produccion"
 ALGORITHM = "HS256"
 MINUTOS_EXPIRACION = 30
 
-
-# TOKENS REVOCADOS
-# Almacena el identificador del token y su fecha de expiración.
-# Esta implementación es temporal y funciona en un único proceso.
-
-TOKENS_REVOCADOS: dict[str, float] = {}
+if len(SECRET_KEY.encode("utf-8")) < 32:
+    raise RuntimeError(
+        "JWT_SECRET_KEY debe contener al menos 32 bytes."
+    )
 
 
+# ============================================================
+# CONEXIONES MYSQL
+# ============================================================
+
+@contextmanager
+def _conexion(conexion_existente=None):
+    """
+    Utiliza una conexión proporcionada por FastAPI
+    o abre una conexión propia.
+    """
+
+    if conexion_existente is not None:
+        yield conexion_existente
+        return
+
+    generador = get_db()
+
+    try:
+        conexion = next(generador)
+        yield conexion
+    finally:
+        generador.close()
+
+
+# ============================================================
 # CONTRASEÑAS
+# ============================================================
 
 def generar_hash_password(password: str) -> str:
     """
-    Genera un hash seguro de la contraseña utilizando PBKDF2.
-    Cada usuario obtiene un salt aleatorio.
+    Genera un hash seguro mediante PBKDF2-HMAC-SHA256.
     """
+
     salt = secrets.token_hex(16)
 
     hash_password = hashlib.pbkdf2_hmac(
@@ -50,10 +83,14 @@ def generar_hash_password(password: str) -> str:
     return f"{salt}${hash_password}"
 
 
-def verificar_password(password: str, password_hash: str) -> bool:
+def verificar_password(
+    password: str,
+    password_hash: str,
+) -> bool:
     """
-    Comprueba si una contraseña coincide con su hash almacenado.
+    Comprueba si una contraseña coincide con su hash.
     """
+
     try:
         salt, hash_guardado = password_hash.split("$", 1)
     except ValueError:
@@ -66,16 +103,21 @@ def verificar_password(password: str, password_hash: str) -> bool:
         100_000,
     ).hex()
 
-    return hmac.compare_digest(hash_calculado, hash_guardado)
+    return hmac.compare_digest(
+        hash_calculado,
+        hash_guardado,
+    )
 
 
-# TOKENS JWT
+# ============================================================
+# JWT
+# ============================================================
 
 def crear_token(usuario_id: str) -> str:
     """
     Genera un JWT único para el usuario.
-    Incluye identificador, fecha de emisión y caducidad.
     """
+
     ahora = datetime.now(timezone.utc)
 
     payload = {
@@ -94,8 +136,9 @@ def crear_token(usuario_id: str) -> str:
 
 def _decodificar_token(token: str) -> dict:
     """
-    Verifica la firma, el algoritmo y la caducidad del JWT.
+    Verifica firma, algoritmo y caducidad.
     """
+
     try:
         return jwt.decode(
             token,
@@ -104,17 +147,30 @@ def _decodificar_token(token: str) -> dict:
         )
 
     except jwt.ExpiredSignatureError:
-        raise TokenInvalido("El token ha caducado.")
+        raise TokenInvalido(
+            "El token ha caducado."
+        )
 
     except jwt.InvalidTokenError:
-        raise TokenInvalido("El token no es válido.")
+        raise TokenInvalido(
+            "El token no es válido."
+        )
 
 
-def verificar_token(token: str) -> str:
+# ============================================================
+# REVOCACIÓN PERSISTENTE DE TOKENS
+# ============================================================
+
+def verificar_token(
+    token: str,
+    db=None,
+) -> str:
     """
     Comprueba que el JWT sea válido y no esté revocado.
-    Devuelve el identificador del usuario.
+
+    La revocación se consulta directamente en MySQL.
     """
+
     payload = _decodificar_token(token)
 
     usuario_id = payload.get("sub")
@@ -130,20 +186,30 @@ def verificar_token(token: str) -> str:
             "El token no contiene un identificador."
         )
 
-    ahora = datetime.now(timezone.utc).timestamp()
+    try:
+        with _conexion(db) as conexion:
 
-    # Eliminar tokens revocados que ya han caducado.
-    expirados = [
-        identificador
-        for identificador, expiracion in TOKENS_REVOCADOS.items()
-        if expiracion <= ahora
-    ]
+            with conexion.cursor() as cursor:
 
-    for identificador in expirados:
-        del TOKENS_REVOCADOS[identificador]
+                cursor.execute(
+                    """
+                    SELECT jti
+                    FROM revoked_tokens
+                    WHERE jti = %s
+                    LIMIT 1
+                    """,
+                    (jti,),
+                )
 
-    # Comprobar si el usuario ha cerrado sesión.
-    if jti in TOKENS_REVOCADOS:
+                revocado = cursor.fetchone()
+
+    except pymysql.MySQLError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Database unavailable",
+        ) from exc
+
+    if revocado:
         raise TokenInvalido(
             "La sesión ha sido cerrada."
         )
@@ -151,10 +217,16 @@ def verificar_token(token: str) -> str:
     return usuario_id
 
 
-def revocar_token(token: str) -> None:
+def revocar_token(
+    token: str,
+    db=None,
+) -> None:
     """
-    Revoca un JWT hasta su fecha de expiración.
+    Guarda la revocación del JWT en MySQL.
+
+    La revocación permanece después de reiniciar FastAPI.
     """
+
     payload = _decodificar_token(token)
 
     jti = payload.get("jti")
@@ -165,28 +237,67 @@ def revocar_token(token: str) -> None:
             "El token no es válido para cerrar sesión."
         )
 
-    TOKENS_REVOCADOS[jti] = float(expiracion)
+    fecha_expiracion = datetime.fromtimestamp(
+        float(expiracion),
+        tz=timezone.utc,
+    ).replace(tzinfo=None)
+
+    try:
+        with _conexion(db) as conexion:
+
+            with conexion.cursor() as cursor:
+
+                # Limpiar tokens que ya han caducado.
+                cursor.execute(
+                    """
+                    DELETE FROM revoked_tokens
+                    WHERE expires_at <= UTC_TIMESTAMP()
+                    """
+                )
+
+                # Registrar la revocación.
+                cursor.execute(
+                    """
+                    INSERT INTO revoked_tokens (
+                        jti,
+                        expires_at
+                    )
+                    VALUES (%s, %s)
+                    ON DUPLICATE KEY UPDATE
+                        expires_at = VALUES(expires_at)
+                    """,
+                    (
+                        jti,
+                        fecha_expiracion,
+                    ),
+                )
+
+            conexion.commit()
+
+    except pymysql.MySQLError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Database unavailable",
+        ) from exc
 
 
-# USUARIOS EN MYSQL
-
-def _usuario_desde_fila(fila: dict) -> Usuario:
-    """
-    Convierte una fila de MySQL en el modelo de dominio Usuario.
-    Aquí se resuelve la diferencia de nombres entre la tabla y el modelo.
-    """
-    return Usuario(
-        id=str(fila["id_user"]),   # MySQL usa int, el dominio usa str
-        email=fila["email"],
-        nombre=fila["name"],       # la columna se llama name, el campo nombre
-        password_hash=fila["password_hash"],
-    )
-
+# ============================================================
+# SERVICIO DE AUTENTICACIÓN
+# ============================================================
 
 class AuthService:
-    def __init__(self, db):
-        # Conexión PyMySQL inyectada desde FastAPI con Depends(get_db).
+
+    def __init__(self, db=None):
+        """
+        Acepta una conexión proporcionada por FastAPI.
+        Si no recibe ninguna, obtiene una conexión propia.
+        """
+
         self.db = db
+
+    # --------------------------------------------------------
+    # REGISTRO
+    # --------------------------------------------------------
 
     def registrar_usuario(
         self,
@@ -194,114 +305,173 @@ class AuthService:
         nombre: str,
         password: str,
     ) -> Usuario:
-        """
-        Registra un usuario en la tabla users.
-        Evita duplicados por email y guarda la contraseña hasheada.
-        """
+
         email = email.strip().lower()
         nombre = nombre.strip()
 
-        # Calculamos el hash antes de abrir el cursor.
         password_hash = generar_hash_password(password)
 
-        with self.db.cursor() as cursor:
-            # Comprobación previa para dar un 409 claro.
-            cursor.execute(
-                "SELECT id_user FROM users WHERE email = %s",
-                (email,),
-            )
+        try:
+            with _conexion(self.db) as conexion:
 
-            if cursor.fetchone() is not None:
-                # Cerramos la transacción abierta por el SELECT.
-                self.db.rollback()
+                with conexion.cursor() as cursor:
+
+                    cursor.execute(
+                        """
+                        INSERT INTO users (
+                            name,
+                            email,
+                            password_hash
+                        )
+                        VALUES (%s, %s, %s)
+                        """,
+                        (
+                            nombre,
+                            email,
+                            password_hash,
+                        ),
+                    )
+
+                    usuario_id = str(cursor.lastrowid)
+
+                conexion.commit()
+
+        except pymysql.err.IntegrityError as exc:
+
+            if exc.args and exc.args[0] == 1062:
                 raise EmailYaRegistrado(
                     "El email ya está registrado."
-                )
+                ) from exc
 
-            try:
-                cursor.execute(
-                    "INSERT INTO users (name, email, password_hash) "
-                    "VALUES (%s, %s, %s)",
-                    (nombre, email, password_hash),
-                )
-            except pymysql.err.IntegrityError:
-                # Protección ante dos registros simultáneos con el mismo email:
-                # el UNIQUE de MySQL es la última barrera.
-                self.db.rollback()
-                raise EmailYaRegistrado(
-                    "El email ya está registrado."
-                )
+            raise HTTPException(
+                status_code=503,
+                detail="Database unavailable",
+            ) from exc
 
-            id_user = cursor.lastrowid
+        except pymysql.MySQLError as exc:
 
-        # Confirmamos solo cuando todo ha ido bien.
-        self.db.commit()
+            raise HTTPException(
+                status_code=503,
+                detail="Database unavailable",
+            ) from exc
 
         return Usuario(
-            id=str(id_user),
+            id=usuario_id,
             email=email,
             nombre=nombre,
             password_hash=password_hash,
         )
+
+    # --------------------------------------------------------
+    # LOGIN
+    # --------------------------------------------------------
 
     def autenticar(
         self,
         email: str,
         password: str,
     ) -> Usuario:
-        """
-        Comprueba las credenciales contra la tabla users.
-        """
+
         email = email.strip().lower()
 
-        with self.db.cursor(pymysql.cursors.DictCursor) as cursor:
-            cursor.execute(
-                "SELECT id_user, name, email, password_hash "
-                "FROM users WHERE email = %s",
-                (email,),
-            )
+        try:
+            with _conexion(self.db) as conexion:
 
-            fila = cursor.fetchone()
+                with conexion.cursor() as cursor:
 
-        # Mismo error si el email no existe o si la contraseña falla:
-        # así no revelamos qué cuentas están registradas.
-        if fila is None:
+                    cursor.execute(
+                        """
+                        SELECT
+                            id_user,
+                            email,
+                            name,
+                            password_hash
+                        FROM users
+                        WHERE email = %s
+                        """,
+                        (email,),
+                    )
+
+                    fila = cursor.fetchone()
+
+        except pymysql.MySQLError as exc:
+
+            raise HTTPException(
+                status_code=503,
+                detail="Database unavailable",
+            ) from exc
+
+        if not fila:
             raise CredencialesInvalidas(
                 "Email o contraseña incorrectos."
             )
 
-        if not verificar_password(password, fila["password_hash"]):
+        usuario = Usuario(
+            id=str(fila[0]),
+            email=fila[1],
+            nombre=fila[2],
+            password_hash=fila[3],
+        )
+
+        if not verificar_password(
+            password,
+            usuario.password_hash,
+        ):
             raise CredencialesInvalidas(
                 "Email o contraseña incorrectos."
             )
 
-        return _usuario_desde_fila(fila)
+        return usuario
 
-    def obtener_usuario(self, token: str) -> Usuario:
-        """
-        Obtiene el usuario asociado a un JWT válido.
-        """
-        usuario_id = verificar_token(token)
+    # --------------------------------------------------------
+    # RECUPERAR USUARIO MEDIANTE JWT
+    # --------------------------------------------------------
+
+    def obtener_usuario(
+        self,
+        token: str,
+    ) -> Usuario:
+
+        usuario_id = verificar_token(
+            token,
+            self.db,
+        )
 
         try:
-            id_user = int(usuario_id)
-        except ValueError:
-            raise TokenInvalido(
-                "El token no contiene un usuario válido."
-            )
+            with _conexion(self.db) as conexion:
 
-        with self.db.cursor(pymysql.cursors.DictCursor) as cursor:
-            cursor.execute(
-                "SELECT id_user, name, email, password_hash "
-                "FROM users WHERE id_user = %s",
-                (id_user,),
-            )
+                with conexion.cursor() as cursor:
 
-            fila = cursor.fetchone()
+                    cursor.execute(
+                        """
+                        SELECT
+                            id_user,
+                            email,
+                            name,
+                            password_hash
+                        FROM users
+                        WHERE id_user = %s
+                        """,
+                        (usuario_id,),
+                    )
 
-        if fila is None:
+                    fila = cursor.fetchone()
+
+        except pymysql.MySQLError as exc:
+
+            raise HTTPException(
+                status_code=503,
+                detail="Database unavailable",
+            ) from exc
+
+        if not fila:
             raise TokenInvalido(
                 "El usuario del token no existe."
             )
 
-        return _usuario_desde_fila(fila)
+        return Usuario(
+            id=str(fila[0]),
+            email=fila[1],
+            nombre=fila[2],
+            password_hash=fila[3],
+        )
