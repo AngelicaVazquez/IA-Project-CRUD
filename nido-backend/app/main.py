@@ -48,11 +48,11 @@ SALAS = [1, 2, 3, 4, 5]
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/token")
 
 
+# ============================================================
 # AUTENTICACIÓN
-
+# ============================================================
 
 def get_auth_service(db=Depends(get_db)) -> AuthService:
-    # FastAPI abre una conexión por petición y la cierra al terminar.
     return AuthService(db)
 
 
@@ -62,6 +62,10 @@ def usuario_actual(
 ) -> Usuario:
     return auth.obtener_usuario(token)
 
+
+# ============================================================
+# MANEJADORES DE ERRORES
+# ============================================================
 
 @app.exception_handler(EmailYaRegistrado)
 async def email_ya_registrado(request: Request, exc: EmailYaRegistrado):
@@ -91,6 +95,25 @@ async def token_invalido(request: Request, exc: TokenInvalido):
         headers={"WWW-Authenticate": "Bearer"},
     )
 
+
+@app.exception_handler(ErrorReserva)
+async def error_reserva(request: Request, exc: ErrorReserva):
+    codigo = status.HTTP_422_UNPROCESSABLE_ENTITY
+
+    if isinstance(exc, ReservaNoExiste):
+        codigo = status.HTTP_404_NOT_FOUND
+    elif isinstance(exc, (HuecoOcupado, YaCancelada)):
+        codigo = status.HTTP_409_CONFLICT
+
+    return JSONResponse(
+        status_code=codigo,
+        content={"detail": str(exc)},
+    )
+
+
+# ============================================================
+# AUTENTICACIÓN: REGISTRO, LOGIN Y LOGOUT
+# ============================================================
 
 @app.post(
     "/auth/registro",
@@ -145,8 +168,9 @@ def logout(token: str = Depends(oauth2_scheme)):
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-# API DE RESERVAS
-
+# ============================================================
+# RUTAS PÚBLICAS
+# ============================================================
 
 @app.get("/")
 def raiz():
@@ -168,27 +192,51 @@ def salud_base_de_datos(connection=Depends(get_db)):
     return {"status": "ok"}
 
 
-@app.exception_handler(ErrorReserva)
-async def error_reserva(request: Request, exc: ErrorReserva):
-    codigo = status.HTTP_422_UNPROCESSABLE_ENTITY
+@app.post("/precios", response_model=PrecioOut)
+def calcular_precio(datos: PrecioIn):
+    try:
+        return {
+            "precio": servicio.calcular_precio(
+                datos.hora_inicio,
+                datos.hora_fin,
+            )
+        }
+    except ValueError as exc:
+        raise HTTPException(422, detail=str(exc))
 
-    if isinstance(exc, ReservaNoExiste):
-        codigo = status.HTTP_404_NOT_FOUND
-    elif isinstance(exc, (HuecoOcupado, YaCancelada)):
-        codigo = status.HTTP_409_CONFLICT
 
-    return JSONResponse(
-        status_code=codigo,
-        content={"detail": str(exc)},
+@app.get("/salas-libres", response_model=list[int])
+def consultar_salas_libres(fecha: date, hora: float):
+    validar_hora_reserva(hora)
+
+    minutos_totales = round(hora * 60)
+
+    hora_consulta = (
+        datetime.combine(fecha, datetime.min.time())
+        + timedelta(minutes=minutos_totales)
     )
 
+    return disponibilidad_salas(
+        servicio.listar_reservas(),
+        fecha,
+        hora_consulta,
+        SALAS,
+    )
+
+
+# ============================================================
+# API DE RESERVAS: REQUIERE AUTENTICACIÓN
+# ============================================================
 
 @app.post(
     "/reservas",
     response_model=ReservaOut,
     status_code=status.HTTP_201_CREATED,
 )
-def crear_reserva(datos: ReservaIn):
+def crear_reserva(
+    datos: ReservaIn,
+    usuario: Usuario = Depends(usuario_actual),
+):
     try:
         return servicio.crear_reserva(
             datos.sala_id,
@@ -206,17 +254,25 @@ def crear_reserva(datos: ReservaIn):
 def listar_reservas(
     sala_id: int | None = None,
     fecha: date | None = None,
+    usuario: Usuario = Depends(usuario_actual),
 ):
     return servicio.filtrar_reservas(sala_id, fecha)
 
 
 @app.get("/reservas/{reserva_id}", response_model=ReservaOut)
-def obtener_reserva(reserva_id: str):
+def obtener_reserva(
+    reserva_id: str,
+    usuario: Usuario = Depends(usuario_actual),
+):
     return servicio.obtener_reserva(reserva_id)
 
 
 @app.patch("/reservas/{reserva_id}", response_model=ReservaOut)
-def modificar_reserva(reserva_id: str, datos: ReservaUpdateIn):
+def modificar_reserva(
+    reserva_id: str,
+    datos: ReservaUpdateIn,
+    usuario: Usuario = Depends(usuario_actual),
+):
     actual = servicio.obtener_reserva(reserva_id)
     cambios = datos.model_dump(exclude_unset=True)
 
@@ -238,44 +294,23 @@ def modificar_reserva(reserva_id: str, datos: ReservaUpdateIn):
 
 
 @app.delete("/reservas/{reserva_id}", status_code=204)
-def cancelar_reserva(reserva_id: str):
+def cancelar_reserva(
+    reserva_id: str,
+    usuario: Usuario = Depends(usuario_actual),
+):
     servicio.cancelar_reserva(reserva_id)
     return Response(status_code=204)
 
 
-@app.post("/precios", response_model=PrecioOut)
-def calcular_precio(datos: PrecioIn):
-    try:
-        return {
-            "precio": servicio.calcular_precio(
-                datos.hora_inicio,
-                datos.hora_fin,
-            )
-        }
-    except ValueError as exc:
-        raise HTTPException(422, detail=str(exc))
-
-
-@app.get("/salas-libres", response_model=list[int])
-def consultar_salas_libres(fecha: date, hora: float):
-    validar_hora_reserva(hora)
-
-    minutos_totales = round(hora * 60)
-    hora_consulta = (
-        datetime.combine(fecha, datetime.min.time())
-        + timedelta(minutes=minutos_totales)
-    )
-
-    return disponibilidad_salas(
-        servicio.listar_reservas(),
-        fecha,
-        hora_consulta,
-        SALAS,
-    )
-
-
-@app.get("/salas/{sala_id}/reservas", response_model=list[ReservaOut])
-def consultar_reservas_de_sala(sala_id: int, fecha: date):
+@app.get(
+    "/salas/{sala_id}/reservas",
+    response_model=list[ReservaOut],
+)
+def consultar_reservas_de_sala(
+    sala_id: int,
+    fecha: date,
+    usuario: Usuario = Depends(usuario_actual),
+):
     if sala_id not in SALAS:
         raise HTTPException(422, detail="Sala no válida")
 

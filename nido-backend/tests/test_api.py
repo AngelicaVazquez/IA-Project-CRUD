@@ -1,9 +1,9 @@
-
 from fastapi.testclient import TestClient
 import pytest
 
 import app.main as main
 from app.service import ServicioReservas
+from app.model import Usuario
 
 
 FECHA_FUTURA = "2099-12-10"
@@ -13,8 +13,21 @@ FECHA_FUTURA = "2099-12-10"
 def client(monkeypatch):
     monkeypatch.setattr(main, "servicio", ServicioReservas())
 
+    usuario_prueba = Usuario(
+        id="test-user",
+        email="test@nido.local",
+        nombre="Usuario de pruebas",
+        password_hash="test-hash",
+    )
+
+    main.app.dependency_overrides[main.usuario_actual] = (
+        lambda: usuario_prueba
+    )
+
     with TestClient(main.app) as test_client:
         yield test_client
+
+    main.app.dependency_overrides.clear()
 
 
 def crear_reserva(client, hora_inicio, hora_fin):
@@ -131,7 +144,9 @@ def test_precio_una_hora_http(client):
         (19, 19.5),
     ],
 )
-def test_rechazar_precio_fuera_del_horario(client, hora_inicio, hora_fin):
+def test_rechazar_precio_fuera_del_horario(
+    client, hora_inicio, hora_fin
+):
     respuesta = calcular_precio(client, hora_inicio, hora_fin)
 
     assert respuesta.status_code == 422
@@ -193,3 +208,11 @@ def test_aceptar_disponibilidad_en_media_hora(client):
     )
 
     assert respuesta.status_code == 200
+
+
+def test_reservas_requieren_autenticacion(client):
+    main.app.dependency_overrides.clear()
+
+    respuesta = client.get("/reservas")
+
+    assert respuesta.status_code == 401

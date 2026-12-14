@@ -22,3 +22,8 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+# Respaldos locales y archivos temporales sensibles
+*.bak
+*.error
+**/nido_db_backup.sql
+**/*backup*.sql
