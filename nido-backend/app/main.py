@@ -49,7 +49,7 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/token")
 
 
 # ============================================================
-# AUTENTICACIÓN
+# AUTENTICACIÃ“N
 # ============================================================
 
 def get_auth_service(db=Depends(get_db)) -> AuthService:
@@ -112,7 +112,7 @@ async def error_reserva(request: Request, exc: ErrorReserva):
 
 
 # ============================================================
-# AUTENTICACIÓN: REGISTRO, LOGIN Y LOGOUT
+# AUTENTICACIÃ“N: REGISTRO, LOGIN Y LOGOUT
 # ============================================================
 
 @app.post(
@@ -169,7 +169,7 @@ def logout(token: str = Depends(oauth2_scheme)):
 
 
 # ============================================================
-# RUTAS PÚBLICAS
+# RUTAS PÃšBLICAS
 # ============================================================
 
 @app.get("/")
@@ -225,7 +225,7 @@ def consultar_salas_libres(fecha: date, hora: float):
 
 
 # ============================================================
-# API DE RESERVAS: REQUIERE AUTENTICACIÓN
+# API DE RESERVAS: REQUIERE AUTENTICACIÃ“N
 # ============================================================
 
 @app.post(
@@ -245,6 +245,7 @@ def crear_reserva(
             datos.hora_fin,
             datetime.now(),
             SALAS,
+            usuario_id=usuario.id,
         )
     except ValueError as exc:
         raise HTTPException(422, detail=str(exc))
@@ -256,7 +257,7 @@ def listar_reservas(
     fecha: date | None = None,
     usuario: Usuario = Depends(usuario_actual),
 ):
-    return servicio.filtrar_reservas(sala_id, fecha)
+    return servicio.filtrar_reservas(sala_id, fecha, usuario_id=usuario.id)
 
 
 @app.get("/reservas/{reserva_id}", response_model=ReservaOut)
@@ -264,7 +265,7 @@ def obtener_reserva(
     reserva_id: str,
     usuario: Usuario = Depends(usuario_actual),
 ):
-    return servicio.obtener_reserva(reserva_id)
+    return servicio.obtener_reserva(reserva_id, usuario_id=usuario.id)
 
 
 @app.patch("/reservas/{reserva_id}", response_model=ReservaOut)
@@ -273,7 +274,7 @@ def modificar_reserva(
     datos: ReservaUpdateIn,
     usuario: Usuario = Depends(usuario_actual),
 ):
-    actual = servicio.obtener_reserva(reserva_id)
+    actual = servicio.obtener_reserva(reserva_id, usuario_id=usuario.id)
     cambios = datos.model_dump(exclude_unset=True)
 
     if any(valor is None for valor in cambios.values()):
@@ -288,6 +289,7 @@ def modificar_reserva(
             cambios.get("hora_fin", actual.hora_fin),
             datetime.now(),
             SALAS,
+            usuario_id=usuario.id,
         )
     except ValueError as exc:
         raise HTTPException(422, detail=str(exc))
@@ -298,7 +300,7 @@ def cancelar_reserva(
     reserva_id: str,
     usuario: Usuario = Depends(usuario_actual),
 ):
-    servicio.cancelar_reserva(reserva_id)
+    servicio.cancelar_reserva(reserva_id, usuario_id=usuario.id)
     return Response(status_code=204)
 
 
@@ -312,7 +314,7 @@ def consultar_reservas_de_sala(
     usuario: Usuario = Depends(usuario_actual),
 ):
     if sala_id not in SALAS:
-        raise HTTPException(422, detail="Sala no válida")
+        raise HTTPException(422, detail="Sala no vÃ¡lida")
 
     return reservas_de_sala(
         servicio.listar_reservas(),

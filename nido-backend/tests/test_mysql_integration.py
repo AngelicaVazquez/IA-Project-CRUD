@@ -29,13 +29,13 @@ def test_mysql_reservation_lifecycle(monkeypatch):
     }
 
     reserva_id = None
+    email = f"mysql-{uuid4().hex}@test.com"
+    email_otro = f"mysql-other-{uuid4().hex}@test.com"
 
     try:
         with TestClient(main.app) as client:
 
             # Registrar usuario de prueba.
-            email = f"mysql-{uuid4().hex}@test.com"
-
             registro = client.post(
                 "/auth/registro",
                 json={
@@ -47,7 +47,7 @@ def test_mysql_reservation_lifecycle(monkeypatch):
 
             assert registro.status_code in (200, 201), registro.text
 
-            # Iniciar sesión.
+            # Iniciar sesiÃ³n.
             login = client.post(
                 "/auth/token",
                 data={
@@ -62,6 +62,25 @@ def test_mysql_reservation_lifecycle(monkeypatch):
                 "Authorization": f"Bearer {login.json()['access_token']}"
             }
 
+            # Registrar un segundo usuario para comprobar aislamiento.
+            registro_otro = client.post(
+                "/auth/registro",
+                json={
+                    "email": email_otro,
+                    "nombre": "Otro usuario",
+                    "password": "test12345",
+                },
+            )
+            assert registro_otro.status_code in (200, 201), registro_otro.text
+            login_otro = client.post(
+                "/auth/token",
+                data={"username": email_otro, "password": "test12345"},
+            )
+            assert login_otro.status_code == 200, login_otro.text
+            headers_otro = {
+                "Authorization": f"Bearer {login_otro.json()['access_token']}"
+            }
+
             # Crear reserva.
             created = client.post(
                 "/reservas",
@@ -72,6 +91,30 @@ def test_mysql_reservation_lifecycle(monkeypatch):
             assert created.status_code == 201, created.text
 
             reserva_id = created.json()["id"]
+
+            # El segundo usuario no puede consultar, modificar ni cancelar la reserva ajena.
+            ajena = client.get(f"/reservas/{reserva_id}", headers=headers_otro)
+            assert ajena.status_code == 404
+
+            ajena_modificacion = client.patch(
+                f"/reservas/{reserva_id}",
+                json={"hora_fin": 13},
+                headers=headers_otro,
+            )
+            assert ajena_modificacion.status_code == 404
+
+            ajena_cancelacion = client.delete(
+                f"/reservas/{reserva_id}",
+                headers=headers_otro,
+            )
+            assert ajena_cancelacion.status_code == 404
+
+            listado_otro = client.get("/reservas", headers=headers_otro)
+            assert listado_otro.status_code == 200
+            assert all(
+                str(item["id"]) != str(reserva_id)
+                for item in listado_otro.json()
+            )
 
             # Comprobar persistencia en MySQL.
             monkeypatch.setattr(
@@ -115,7 +158,7 @@ def test_mysql_reservation_lifecycle(monkeypatch):
 
             assert deleted.status_code == 204
 
-            # Verificar cancelación.
+            # Verificar cancelaciÃ³n.
             cancelled = client.get(
                 f"/reservas/{reserva_id}",
                 headers=headers,
@@ -138,24 +181,24 @@ def test_mysql_reservation_lifecycle(monkeypatch):
             assert 1 in disponibles.json()
 
     finally:
-        # Limpiar la reserva creada durante la prueba.
-        if reserva_id is not None:
-            connection = pymysql.connect(
-                host=os.getenv("MYSQL_HOST", "127.0.0.1"),
-                port=int(os.getenv("MYSQL_PORT", "3307")),
-                user=os.getenv("MYSQL_USER", "root"),
-                password=os.getenv("MYSQL_PASSWORD", "nido_123"),
-                database=os.getenv("MYSQL_DATABASE", "nido_db"),
-            )
-
-            try:
-                with connection.cursor() as cursor:
+        connection = pymysql.connect(
+            host=os.getenv("MYSQL_HOST", "127.0.0.1"),
+            port=int(os.getenv("MYSQL_PORT", "3307")),
+            user=os.getenv("MYSQL_USER", "root"),
+            password=os.getenv("MYSQL_PASSWORD", "nido_123"),
+            database=os.getenv("MYSQL_DATABASE", "nido_db"),
+        )
+        try:
+            with connection.cursor() as cursor:
+                if reserva_id is not None:
                     cursor.execute(
                         "DELETE FROM reservations WHERE id_reservation=%s",
                         (reserva_id,),
                     )
-
-                connection.commit()
-
-            finally:
-                connection.close()
+                cursor.execute(
+                    "DELETE FROM users WHERE email IN (%s, %s)",
+                    (email, email_otro),
+                )
+            connection.commit()
+        finally:
+            connection.close()

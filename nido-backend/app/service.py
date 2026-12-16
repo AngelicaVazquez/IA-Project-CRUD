@@ -21,6 +21,7 @@ class ServicioReservas:
         hora_fin,
         ahora,
         salas_validas,
+        usuario_id=None,
     ):
         validar_reserva(
             sala_id,
@@ -50,6 +51,7 @@ class ServicioReservas:
             fecha=fecha,
             hora_inicio=hora_inicio,
             hora_fin=hora_fin,
+            usuario_id=str(usuario_id) if usuario_id is not None else None,
         )
 
         self._reservas.append(nueva)
@@ -57,8 +59,8 @@ class ServicioReservas:
 
         return nueva
 
-    def cancelar_reserva(self, reserva_id):
-        reserva = self._buscar(reserva_id)
+    def cancelar_reserva(self, reserva_id, usuario_id=None):
+        reserva = self._buscar(reserva_id, usuario_id)
 
         if reserva.estado == EstadoReserva.CANCELADA:
             raise YaCancelada("La reserva ya está cancelada.")
@@ -71,9 +73,11 @@ class ServicioReservas:
         reserva.estado = EstadoReserva.CANCELADA
         return reserva
 
-    def _buscar(self, reserva_id):
+    def _buscar(self, reserva_id, usuario_id=None):
         for reserva in self._reservas:
             if reserva.id == reserva_id:
+                if usuario_id is not None and str(reserva.usuario_id) != str(usuario_id):
+                    raise ReservaNoExiste("La reserva no existe.")
                 return reserva
 
         raise ReservaNoExiste("La reserva no existe.")
@@ -81,8 +85,8 @@ class ServicioReservas:
     def listar_reservas(self):
         return list(self._reservas)
 
-    def obtener_reserva(self, reserva_id):
-        return self._buscar(reserva_id)
+    def obtener_reserva(self, reserva_id, usuario_id=None):
+        return self._buscar(reserva_id, usuario_id)
 
     def modificar_reserva(
         self,
@@ -93,8 +97,9 @@ class ServicioReservas:
         nueva_hora_fin,
         ahora,
         salas_validas,
+        usuario_id=None,
     ):
-        reserva = self._buscar(reserva_id)
+        reserva = self._buscar(reserva_id, usuario_id)
 
         if reserva.estado == EstadoReserva.CANCELADA:
             raise YaCancelada(
@@ -146,8 +151,8 @@ class ServicioReservas:
 
         return duracion * PRECIO_POR_HORA
 
-    def completar_reserva(self, reserva_id):
-        reserva = self._buscar(reserva_id)
+    def completar_reserva(self, reserva_id, usuario_id=None):
+        reserva = self._buscar(reserva_id, usuario_id)
 
         if reserva.estado == EstadoReserva.CANCELADA:
             raise YaCancelada(
@@ -162,10 +167,12 @@ class ServicioReservas:
         reserva.estado = EstadoReserva.COMPLETADA
         return reserva
 
-    def filtrar_reservas(self, sala_id=None, fecha=None):
+    def filtrar_reservas(self, sala_id=None, fecha=None, usuario_id=None):
         resultado = []
 
         for reserva in self._reservas:
+            if usuario_id is not None and str(reserva.usuario_id) != str(usuario_id):
+                continue
             if sala_id is not None and reserva.sala_id != sala_id:
                 continue
 

@@ -14,3 +14,19 @@ docker compose up -d
 ```
 
 **Warning:** `docker compose down -v` permanently deletes the database volume and all data in it. Only run it when you no longer need that data. Starting a new database for the first time requires only `docker compose up -d`.
+## Migración 003: propietario de las reservas
+
+En bases de datos ya existentes, realizar una copia de seguridad antes de migrar.
+La migración `db/migrations/003_reservation_owner.sql` añade `reservations.user_id`
+como nullable y una clave foránea a `users`. Las reservas históricas quedan sin
+propietario (`NULL`) y no se borran ni se reasignan.
+
+Ejecutar una sola vez desde `nido-infrastructures`:
+
+```powershell
+docker compose exec -T mysql mysql -uroot -pnido_123 nido_db < db/migrations/003_reservation_owner.sql
+```
+
+En instalaciones nuevas, `db/init.sql` ya crea `user_id` y `revoked_tokens`.
+No ejecutar la migración 003 si `reservations.user_id` ya existe.
+El volumen MySQL existente no vuelve a ejecutar `init.sql` automáticamente.

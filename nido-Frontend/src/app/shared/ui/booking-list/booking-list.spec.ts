@@ -1,4 +1,5 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+﻿import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { BookingList } from './booking-list';
 
 describe('BookingList', () => {
@@ -8,14 +9,13 @@ describe('BookingList', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [BookingList],
+      providers: [provideRouter([])],
     }).compileComponents();
-
     fixture = TestBed.createComponent(BookingList);
+    fixture.componentRef.setInput('reservas', []);
     component = fixture.componentInstance;
-    await fixture.whenStable();
+    fixture.detectChanges();
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
-  });
+  it('should create', () => expect(component).toBeTruthy());
 });

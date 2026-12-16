@@ -24,10 +24,16 @@ from app.model import Usuario
 # CONFIGURACIÓN JWT
 # ============================================================
 
-SECRET_KEY = os.getenv(
-    "JWT_SECRET_KEY",
-    "nido-desarrollo-clave-segura-2026-32bytes",
-)
+APP_ENV = os.getenv("APP_ENV", "development").lower()
+
+SECRET_KEY = os.getenv("JWT_SECRET_KEY")
+
+if not SECRET_KEY:
+    if APP_ENV == "production":
+        raise RuntimeError(
+            "JWT_SECRET_KEY es obligatoria en producción."
+        )
+    SECRET_KEY = "nido-desarrollo-clave-segura-2026-32bytes"
 
 ALGORITHM = "HS256"
 MINUTOS_EXPIRACION = 30
@@ -36,7 +42,6 @@ if len(SECRET_KEY.encode("utf-8")) < 32:
     raise RuntimeError(
         "JWT_SECRET_KEY debe contener al menos 32 bytes."
     )
-
 
 # ============================================================
 # CONEXIONES MYSQL
