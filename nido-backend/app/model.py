@@ -17,6 +17,7 @@ class Reserva:
     hora_inicio: float
     hora_fin: float
     estado: EstadoReserva = EstadoReserva.CONFIRMADA
+    usuario_id: str | None = None
 
 
 @dataclass

@@ -216,3 +216,47 @@ def test_reservas_requieren_autenticacion(client):
     respuesta = client.get("/reservas")
 
     assert respuesta.status_code == 401
+
+def test_un_usuario_no_puede_acceder_a_reservas_de_otro_usuario(client):
+    creada = crear_reserva(client, 10, 11)
+    assert creada.status_code == 201
+    reserva_id = creada.json()["id"]
+
+    otro_usuario = Usuario(
+        id="otro-user",
+        email="otro@nido.local",
+        nombre="Otro usuario",
+        password_hash="test-hash",
+    )
+    main.app.dependency_overrides[main.usuario_actual] = lambda: otro_usuario
+
+    assert client.get("/reservas").json() == []
+    assert client.get(f"/reservas/{reserva_id}").status_code == 404
+    assert client.patch(
+        f"/reservas/{reserva_id}",
+        json={"hora_fin": 12},
+    ).status_code == 404
+    assert client.delete(f"/reservas/{reserva_id}").status_code == 404
+
+    propietario = Usuario(
+        id="test-user",
+        email="test@nido.local",
+        nombre="Usuario de pruebas",
+        password_hash="test-hash",
+    )
+    main.app.dependency_overrides[main.usuario_actual] = lambda: propietario
+    assert client.get(f"/reservas/{reserva_id}").status_code == 200
+
+def test_disponibilidad_publica_considera_reservas_de_cualquier_usuario(client):
+    reserva = crear_reserva(client, 10, 11)
+    assert reserva.status_code == 201
+
+    # La consulta de disponibilidad es pÃºblica y debe reflejar la ocupaciÃ³n global.
+    main.app.dependency_overrides.clear()
+    respuesta = client.get(
+        "/salas-libres",
+        params={"fecha": FECHA_FUTURA, "hora": 10.5},
+    )
+
+    assert respuesta.status_code == 200
+    assert 1 not in respuesta.json()

@@ -11,6 +11,15 @@ CREATE TABLE IF NOT EXISTS rooms (
     name VARCHAR(100) NOT NULL UNIQUE
 );
 
+-- Create users table
+CREATE TABLE IF NOT EXISTS users (
+    id_user INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    email VARCHAR(255) NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE TABLE IF NOT EXISTS reservations (
     id_reservation INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     id_room SMALLINT UNSIGNED NOT NULL,
@@ -18,10 +27,14 @@ CREATE TABLE IF NOT EXISTS reservations (
     start_time TIME NOT NULL,
     end_time TIME NOT NULL,
     status VARCHAR(16) NOT NULL DEFAULT 'confirmed',
+    user_id INT UNSIGNED NULL,
     
     CONSTRAINT fk_reservation_room 
         FOREIGN KEY (id_room) REFERENCES rooms(id_room)
-        ON DELETE CASCADE
+        ON DELETE CASCADE,
+    CONSTRAINT fk_reservation_user
+        FOREIGN KEY (user_id) REFERENCES users(id_user)
+        ON DELETE SET NULL
 );
 
 -- Insert day hours
@@ -59,11 +72,11 @@ INSERT IGNORE INTO rooms (name) VALUES
 ('Sauce'),
 ('Cedro');
 
--- Create users table
-CREATE TABLE IF NOT EXISTS users (
-    id_user INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(100) NOT NULL,
-    email VARCHAR(255) NOT NULL UNIQUE,
-    password_hash VARCHAR(255) NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
+-- Persistencia de cierre de sesión JWT.
+CREATE TABLE IF NOT EXISTS revoked_tokens (
+    jti VARCHAR(255) NOT NULL,
+    expires_at DATETIME NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (jti),
+    INDEX idx_revoked_tokens_expires (expires_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

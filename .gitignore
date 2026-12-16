@@ -17,13 +17,23 @@
 .idea/
 .DS_Store
 Thumbs.db
-# Copias de seguridad y archivos sensibles
-/backups/
+
+# Entornos y secretos
 .env
 .env.*
 !.env.example
-# Respaldos locales y archivos temporales sensibles
+
+# Copias de seguridad
+/backups/
 *.bak
 *.error
 **/nido_db_backup.sql
 **/*backup*.sql
+
+# Archivos auxiliares locales de reparación
+/cambios/
+APLICAR-CAMBIOS.ps1
+REPARAR-DISPONIBILIDAD-NIDO.ps1
+LEEME.txt
+nido-Frontend/CORREGIR-TESTS-FRONTEND.ps1
+*.bak-*
