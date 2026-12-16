@@ -1,0 +1,39 @@
+﻿# Python
+**/.venv/
+**/.venv-*/
+**/__pycache__/
+**/.pytest_cache/
+*.py[cod]
+*.db
+
+# Node / Angular
+**/node_modules/
+**/dist/
+**/.angular/cache/
+**/coverage/
+
+# IDE y sistema
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Entornos y secretos
+.env
+.env.*
+!.env.example
+
+# Copias de seguridad
+/backups/
+*.bak
+*.error
+**/nido_db_backup.sql
+**/*backup*.sql
+
+# Archivos auxiliares locales de reparación
+/cambios/
+APLICAR-CAMBIOS.ps1
+REPARAR-DISPONIBILIDAD-NIDO.ps1
+LEEME.txt
+nido-Frontend/CORREGIR-TESTS-FRONTEND.ps1
+*.bak-*

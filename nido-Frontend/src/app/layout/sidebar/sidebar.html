@@ -1,0 +1,23 @@
+<!--
+  Menú lateral: logotipo, etiqueta y un botón grande por cada enlace de la
+  clase Sidebar. RouterLink navega sin recargar la página y RouterLinkActive
+  marca el botón de la ruta actual con la clase "activo".
+-->
+<aside class="sidebar">
+  <div class="logo">
+    <span class="logo__nombre">nido</span>
+    <span class="logo__sub">COWORKING</span>
+  </div>
+
+  <p class="etiqueta">TU ESPACIO DE TRABAJO</p>
+
+  <nav aria-label="Navegación principal">
+    @for (enlace of enlaces; track enlace.ruta) {
+      <a [routerLink]="enlace.ruta" routerLinkActive="activo" class="enlace">
+        <!-- El dibujo se define en el CSS según data-icono. -->
+        <span class="enlace__icono" [attr.data-icono]="enlace.icono" aria-hidden="true"></span>
+        <span class="enlace__texto">{{ enlace.texto }}</span>
+      </a>
+    }
+  </nav>
+</aside>

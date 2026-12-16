@@ -1,0 +1,29 @@
+{
+  "name": "ia-project-crud",
+  "version": "1.0.0",
+  "description": "![Banner Proyectos](https://github.com/user-attachments/assets/94ecebe4-ceba-47ae-8f3c-af14bdfe8606)",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "docker compose up -d --wait && concurrently -n PY,NODE,ANGULAR -c blue,green,red \"cd backend-python && python main.py\" \"cd backend-node && npm run dev\" \"cd frontend-angular && ng serve\"",
+    "stop": "docker compose down"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AngelicaVazquez/IA-Project-CRUD.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/AngelicaVazquez/IA-Project-CRUD/issues"
+  },
+  "homepage": "https://github.com/AngelicaVazquez/IA-Project-CRUD#readme",
+  "devDependencies": {
+    "concurrently": "^10.0.7"
+  }
+}

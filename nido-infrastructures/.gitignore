@@ -1,0 +1,17 @@
+# Node y Angular
+node_modules/
+dist/
+.angular/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Variables de entorno y contraseñas (por si las sacas del docker-compose)
+.env
+
+# Archivos del sistema operativo y editor
+.DS_Store
+Thumbs.db

@@ -1,0 +1,19 @@
+﻿AUDITORÍA FINAL NIDO - 20261216-102441
+Repositorio: C:\Users\acero\Documents\IA-Project-CRUD
+Modo: solo lectura funcional (ejecuta tests/build/config; no modifica código ni BD intencionadamente).
+
+===== GIT Y ESTRUCTURA =====
+
+===== Backend :: Pytest completo =====
+
+===== Frontend :: Tests unitarios =====
+
+===== Frontend :: Build producción =====
+
+===== Docker :: Docker Engine =====
+
+===== Docker :: Validación Compose =====
+
+===== Docker :: Estado de servicios Compose =====
+
+===== REVISIONES ESTÁTICAS =====

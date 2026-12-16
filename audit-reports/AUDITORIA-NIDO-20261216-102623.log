@@ -1,0 +1,36 @@
+﻿AUDITORÍA FINAL NIDO - 20261216-102623
+Repositorio: C:\Users\acero\Documents\IA-Project-CRUD
+Modo: solo lectura funcional (ejecuta tests/build/config; no modifica código ni BD intencionadamente).
+
+===== GIT Y ESTRUCTURA =====
+
+===== Backend :: Pytest completo =====
+...................................s.................................... [ 78%]
+....................                                                     [100%]
+============================== warnings summary ===============================
+tests/test_api.py: 11 warnings
+  C:\Users\acero\Documents\IA-Project-CRUD\nido-backend\.venv\lib\site-packages\starlette\_exception_handler.py:59: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    response = await handler(conn, exc)  # type: ignore[arg-type]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+91 passed, 1 skipped, 11 warnings in 1.07s
+
+
+===== Frontend :: Tests unitarios =====
+Este comando no se puede ejecutar debido al error: %1 no es una aplicación Win32 válida.
+
+===== Frontend :: Build producción =====
+Este comando no se puede ejecutar debido al error: %1 no es una aplicación Win32 válida.
+
+===== Docker :: Docker Engine =====
+29.10.1
+
+
+===== Docker :: Validación Compose =====
+
+===== Docker :: Estado de servicios Compose =====
+NAME      IMAGE       COMMAND                  SERVICE   CREATED        STATUS                       PORTS
+mysql     mysql:8.0   "docker-entrypoint.sâ€¦"   mysql     46 hours ago   Up About an hour (healthy)   0.0.0.0:3307->3306/tcp, [::]:3307->3306/tcp
+
+
+===== REVISIONES ESTÁTICAS =====

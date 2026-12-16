@@ -1,78 +1,92 @@
-# 🚀 Proyecto: Sistema de Gestión Personalizado
+# Nido Coworking
 
-![Banner Proyectos](https://github.com/user-attachments/assets/94ecebe4-ceba-47ae-8f3c-af14bdfe8606)
+Aplicación web para **reservar salas de coworking por horas**. Eliges un día y un horario, ves qué salas
+están libres, reservas una y después puedes consultar, editar o cancelar tus reservas.
 
-## 📋 Planteamiento
+Proyecto del bootcamp [IA-Project-CRUD](https://github.com/Bootcamp-P8-IA-Madrid/IA-Project-CRUD):
+API REST + base de datos SQL + interfaz web.
 
-Eres parte de un equipo de desarrollo en una consultora tecnológica especializada en soluciones para pequeñas y medianas empresas. Tu equipo ha sido contactado por un emprendedor local que necesita digitalizar y optimizar la gestión de su negocio.
+## Qué incluye
 
-El cliente puede tener cualquier tipo de negocio: una escuela, una tienda en línea, un gimnasio, un restaurante, etc. El desafío es crear una solución personalizada que se adapte a las necesidades específicas del negocio elegido.
+| Parte | Carpeta | Tecnología |
+|---|---|---|
+| Frontend | [`nido-Frontend/`](nido-Frontend) | Angular 22, SweetAlert2 |
+| Backend (reglas y API) | [`nido-backend/`](nido-backend) | Python, Pydantic, pytest |
+| Base de datos | [`nido-infrastructures/`](nido-infrastructures) | MySQL 8.0 en Docker |
 
-## 🎯 Objetivo
+Diagrama de la base de datos: [`docs/databases/nido_uml.png`](docs/databases/nido_uml.png).
 
-Desarrollar una API REST y una base de datos SQL que permitan al cliente gestionar eficientemente su negocio, reemplazando los métodos manuales actuales y preparando el negocio para un crecimiento futuro.
+## Cómo funciona
 
-## 🛠️ Requisitos Técnicos
+```text
+┌────────────────┐    peticiones HTTP    ┌────────────────┐    consultas SQL    ┌────────────────┐
+│   Frontend     │ ──────────────────>   │    Backend     │ ────────────────>   │  Base de datos │
+│   (Angular)    │ <──────────────────   │  (API REST)    │ <────────────────   │    (MySQL)     │
+└────────────────┘     respuestas JSON   └────────────────┘      resultados     └────────────────┘
+   lo que ve y usa                        reglas del negocio                      salas, franjas
+   el usuario                             y validaciones                          y reservas
+```
 
-1. Base de datos SQL (PostgreSQL, MySQL, etc.) o NoSQL (MongoDB, Supabase, etc.)
-2. API REST (usando Flask, FastAPI, Django REST Framework, etc.)
-3. Documentación completa de la API
-4. Tests unitarios y de integración
-5. Control de versiones con Git y GitHub
-6. Gestión del proyecto con metodologías ágiles (SCRUM)
+- **Base de datos:** tres tablas principales (`rooms`, `time_slots`, `reservations`) más `users`.
+  Una sala está libre si no tiene ninguna reserva que se solape con el horario pedido.
+- **Backend:** valida cada reserva (horario de 08:00 a 20:00, sala existente, fecha no pasada, sala no ocupada)
+  y expone la API.
+- **Frontend:** pantallas de *Nueva reserva*, *Mis reservas*, *Editar*, *Cancelar*, *Login* y *Registro*.
 
-## 📅 Plazos
+## API
 
-Dos semanas.
+Documentada con Swagger en la ruta `/docs` del servidor.
 
-## 📦 Entregables
+| Método | Ruta | Para qué sirve |
+|---|---|---|
+| `POST` | `/reservas` | Crear una reserva |
+| `GET` | `/reservas` | Listar reservas (filtros opcionales `sala_id` y `fecha`) |
+| `GET` | `/reservas/{reserva_id}` | Obtener una reserva |
+| `PATCH` | `/reservas/{reserva_id}` | Modificar una reserva |
+| `DELETE` | `/reservas/{reserva_id}` | Cancelar una reserva |
+| `POST` | `/precios` | Calcular el precio de un horario |
+| `GET` | `/salas-libres` | Salas libres a una `fecha` y `hora` |
+| `GET` | `/salas/{sala_id}/reservas` | Reservas de una sala en una `fecha` |
 
-1. Diagrama ER de la base de datos
-2. Repositorio en GitHub con código fuente
-3. Documentación de la API (Swagger o similar)
-4. Suite de tests completa y pasando
-5. Documento de retrospectiva del proyecto
-6. Tablero Kanban (Trello, Jira, etc.) con historias de usuario
+Una reserva se envía con `sala_id`, `fecha` (`AAAA-MM-DD`), `hora_inicio` y `hora_fin`.
 
-## 🏆 Niveles de Entrega
+## Puesta en marcha
 
-###  🟢 Nivel Esencial
+**Base de datos**
 
-- Mínimo 3 tablas relacionadas en la base de datos
-- API REST con operaciones CRUD básicas
-- Tests unitarios para cada endpoint
-- Documentación en Markdown
-- Gestión de proyecto con Kanban
-- Variables de entorno para datos sensibles
-- Logging básico
-- Manejo de excepciones simple
+```bash
+cd nido-infrastructures
+docker compose up -d        # MySQL en localhost:3307, base de datos nido_db
+```
 
-### 🟡 Nivel Medio
+**Backend (tests)**
 
-- Estructura de base de datos más compleja (5+ tablas)
-- Documentación interactiva (Swagger)
-- Manejo avanzado de errores con códigos HTTP apropiados
-- Exportación de datos a CSV
-- Filtrado y paginación en endpoints GET
+```bash
+cd nido-backend
+python -m venv .venv
+source .venv/bin/activate   # en Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+pytest
+```
 
-### 🟠 Nivel Avanzado
+**Frontend**
 
-- Autenticación con JWT
-- Roles de usuario y permisos
-- Caché de respuestas para optimizar rendimiento
-- Implementación de websockets para actualizaciones en tiempo real
+```bash
+cd nido-Frontend
+npm install
+npm start                   # http://localhost:4200
+```
 
-### 🔴 Nivel Experto
+## Estructura
 
-- Contenedorización con Docker
-- Despliegue en la nube (AWS, Google Cloud, etc.)
-- Integración con servicios externos (pagos, notificaciones, etc.)
-- Interfaz de usuario básica (web o móvil)
+```text
+├── docs/databases/         Diagrama de la base de datos
+├── nido-Frontend/          Aplicación Angular
+├── nido-backend/           Reglas de negocio, API y tests
+└── nido-infrastructures/   Docker y script SQL de la base de datos
+```
 
-## 🌟 Competencias:
-- Diseñar y gestionar bases de datos
-- Diseñar de back-end de aplicaciones
-- Implementar tests de calidad
-- Gestionar equipos técnicos
-- Configura y automatiza su entorno de trabajo
+## Documentación completa
 
+La explicación detallada del proyecto (base de datos, API endpoint a endpoint, reglas de negocio,
+pantallas y componentes) está en [`docs/Documentacion-Nido-Coworking.odt`](docs/Documentacion-Nido-Coworking.odt).
