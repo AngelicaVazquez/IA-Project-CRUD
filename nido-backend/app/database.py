@@ -1,18 +1,33 @@
 import os
+from pathlib import Path
 
 import pymysql
+from dotenv import load_dotenv
 from fastapi import HTTPException
 
 
-def _database_config():
-    production = os.getenv("APP_ENV", "development").lower() == "production"
+# ============================================================
+# CONFIGURACIÓN DEL ENTORNO
+# ============================================================
 
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+ENV_FILE = PROJECT_ROOT / "nido-infrastructures" / ".env"
+
+load_dotenv(ENV_FILE)
+
+
+# ============================================================
+# CONFIGURACIÓN MYSQL
+# ============================================================
+
+def _database_config():
     password = os.getenv("MYSQL_PASSWORD")
-    if not password and not production:
-        password = "nido_123"
 
     if not password:
-        raise RuntimeError("MYSQL_PASSWORD es obligatorio.")
+        raise RuntimeError(
+            "MYSQL_PASSWORD es obligatorio. "
+            "Configura las variables de entorno."
+        )
 
     return {
         "host": os.getenv("MYSQL_HOST", "127.0.0.1"),
@@ -23,12 +38,17 @@ def _database_config():
     }
 
 
+# ============================================================
+# CONEXIÓN A BASE DE DATOS
+# ============================================================
+
 def get_db():
     try:
         connection = pymysql.connect(
             **_database_config(),
             connect_timeout=5,
         )
+
     except pymysql.MySQLError as exc:
         raise HTTPException(
             status_code=503,
@@ -37,5 +57,6 @@ def get_db():
 
     try:
         yield connection
+
     finally:
         connection.close()
